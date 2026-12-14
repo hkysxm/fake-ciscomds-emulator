@@ -1,3 +1,5 @@
+import { freshBaseline } from "./baseline";
+import type { BaselineState } from "./baseline";
 import { freshSan } from "./san-model";
 import type { SanState } from "./san-model";
 export type Model = "9710" | "9396";
@@ -10,6 +12,7 @@ export type FaultId =
   | "zoning-block";
 export type Port = {
   id: string;
+  overrides?: string[];
   description: string;
   mode: "auto" | "F" | "E";
   speed: number;
@@ -29,13 +32,23 @@ export type Port = {
   crc: number;
   portChannel: number | null;
 };
-export type Zone = { name: string; vsan: number; members: string[] };
+export type Zone = {
+  name: string;
+  vsan: number;
+  members: string[];
+  resolved?: Record<string, string[]>;
+};
+export type ZoneDatabase = Pick<
+  SwitchState,
+  "zones" | "zoneSets" | "activeZoneSets" | "aliases"
+>;
 export type ZoneSet = { name: string; vsan: number; members: string[] };
 export type Vsan = {
   id: number;
   name: string;
   suspended: boolean;
   domain: number;
+  domainMode?: "static" | "preferred";
   priority: number;
   defaultZone: "deny" | "permit";
 };
@@ -50,15 +63,25 @@ export type Context = {
     | "fcalias"
     | "device-alias"
     | "fcdomain"
+    | "port-monitor"
+    | "aaa-group"
+    | "eem"
     | "line"
     | "port-channel";
   key?: string;
   vsan?: number;
 };
-export type Session = { stack: Context[]; history: string[] };
+export type Session = {
+  stack: Context[];
+  history: string[];
+  length?: number;
+  width?: number;
+  monitor?: boolean;
+};
 export type Fault = { id: FaultId; port: string };
 export type ConfigSnapshot = Pick<
   SwitchState,
+  | "baseline"
   | "hostname"
   | "ports"
   | "vsans"
@@ -77,6 +100,7 @@ export type ConfigSnapshot = Pick<
   | "fcdomainPriority"
 >;
 export type SwitchState = {
+  baseline: BaselineState;
   san: SanState;
   model: Model;
   hostname: string;
@@ -89,6 +113,7 @@ export type SwitchState = {
   activeZoneSets: Record<number, { name: string; zones: Zone[] }>;
   aliases: Record<string, Zone>;
   deviceAliases: Record<string, string>;
+  pendingZones: Record<number, ZoneDatabase>;
   pendingAliases: Record<string, string>;
   features: string[];
   ntpServers: string[];
@@ -100,6 +125,7 @@ export type SwitchState = {
   fcdomainPriority: number;
   faults: Fault[];
   logs: string[];
+  backups: Record<string, ConfigSnapshot>;
   saved: ConfigSnapshot | null;
   revision: number;
 };
@@ -166,6 +192,9 @@ export function prompt(state: SwitchState, session: Session) {
     "device-alias": "(config-da-db)",
     fcdomain: "(config)",
     line: "(config-line)",
+    "port-monitor": "(config-port-monitor)",
+    "aaa-group": "(config-server-group)",
+    eem: "(config-applet)",
     "port-channel": "(config-if)",
   };
   return `${state.hostname}${suffix[mode]}#`;
@@ -191,8 +220,9 @@ export function portStatus(s: SwitchState, p: Port) {
 export const operationalMode = (p: Port): "F" | "E" =>
   p.mode === "auto" ? (p.role === "Switch" ? "E" : "F") : p.mode;
 export const isUp = (s: SwitchState, p: Port) => portStatus(s, p) === "up";
-export const snapshot = (s: SwitchState): ConfigSnapshot =>
+export const snapshot = (s: ConfigSnapshot): ConfigSnapshot =>
   structuredClone({
+    baseline: s.baseline,
     hostname: s.hostname,
     ports: s.ports,
     vsans: s.vsans,
@@ -213,7 +243,7 @@ export const snapshot = (s: SwitchState): ConfigSnapshot =>
 export function createSwitch(model: Model): SwitchState {
   const a = model === "9710";
   const ports: Record<string, Port> = {};
-  for (let i = 1; i <= 96; i++) {
+  for (let i = 1; i <= (a ? 192 : 96); i++) {
     const slot = a ? Math.ceil(i / 48) : 1;
     const index = a ? ((i - 1) % 48) + 1 : i;
     const id = `fc${slot}/${index}`;
@@ -263,6 +293,7 @@ export function createSwitch(model: Model): SwitchState {
     serial: a ? "JAE21490A01" : "JAE22510B02",
     wwn: `20:00:00:0d:ec:${a ? "97:10" : "93:96"}:00`,
     ports,
+    baseline: freshBaseline(),
     san: freshSan(),
     vsans: {
       1: {
@@ -306,6 +337,7 @@ export function createSwitch(model: Model): SwitchState {
       ESXI01_HBA_A: "21:00:00:24:ff:01:00:01",
       STORAGE01_CTL_A: "50:00:09:73:00:01:00:01",
     },
+    pendingZones: {},
     pendingAliases: {},
     features: ["npiv", "fport-channel-trunk"],
     ntpServers: [],
@@ -321,6 +353,7 @@ export function createSwitch(model: Model): SwitchState {
       "%PORT-5-IF_UP: Interface fc1/1 is up in mode F",
       "%ZONE-5-ACTIVATION: Zoneset PROD_FABRIC activated in VSAN 10",
     ],
+    backups: {},
     saved: null,
     revision: 0,
   };
@@ -353,6 +386,17 @@ export function fcid(s: SwitchState, p: Port) {
 export function migrateSwitch(state: SwitchState): SwitchState {
   const result = structuredClone(state);
   result.san ??= freshSan();
+  result.pendingZones ??= {};
+  result.backups ??= {};
+  result.baseline ??= freshBaseline();
+  if (result.saved) result.saved.baseline ??= freshBaseline();
+  if (result.model === "9710") {
+    const ports = createSwitch("9710").ports;
+    for (const [id, port] of Object.entries(ports)) {
+      result.ports[id] ??= port;
+      if (result.saved) result.saved.ports[id] ??= structuredClone(port);
+    }
+  }
   for (const ports of [result.ports, result.saved?.ports]) {
     if (!ports) continue;
     for (const port of Object.values(ports)) {
@@ -363,4 +407,26 @@ export function migrateSwitch(state: SwitchState): SwitchState {
     }
   }
   return result;
+}
+
+export function resolvePorts(
+  s: Pick<SwitchState, "ports">,
+  text: string,
+): string[] | null {
+  const ids: string[] = [];
+  for (const part of text.replace(/\s/g, "").split(",")) {
+    const m = part.match(/^(fc\d+\/)(\d+)(?:-(?:fc\d+\/)?(\d+))?$/i);
+    if (!m) return null;
+    const endSlot = part.match(/-(fc\d+\/)/i)?.[1];
+    if (endSlot && endSlot.toLowerCase() !== m[1].toLowerCase()) return null;
+    const start = Number(m[2]),
+      end = Number(m[3] ?? m[2]);
+    if (end < start || end - start > 96) return null;
+    for (let i = start; i <= end; i++) {
+      const id = `${m[1].toLowerCase()}${i}`;
+      if (!s.ports[id]) return null;
+      ids.push(id);
+    }
+  }
+  return [...new Set(ids)];
 }

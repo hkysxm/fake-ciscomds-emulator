@@ -342,3 +342,34 @@ test("SAN demo supports multipath failover, masking and persistent block data", 
     await command(page, "show san io DEMO_HOST DEMO_STORAGE 0"),
   ).toContainText('"failed": 2');
 });
+
+test("maintenance commands are discoverable and checkpoint recovery survives refresh", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "命令参考" }).click();
+  await page.getByRole("textbox", { name: "搜索命令" }).fill("pending-diff");
+  await page
+    .getByRole("button", {
+      name: "show zone pending-diff vsan 10",
+      exact: true,
+    })
+    .click();
+  const input = page.getByRole("textbox", { name: "MDS 命令输入" });
+  await expect(input).toHaveValue("show zone pending-diff vsan 10");
+  await batch(page, "checkpoint BEFORE\nconf t\nint fc1/1\nshutdown\nend");
+  await page.reload();
+  await expect(
+    await command(
+      page,
+      "show diff rollback-patch checkpoint BEFORE running-config",
+    ),
+  ).toContainText("+ interface fc1/1 / shutdown");
+  await command(page, "rollback running-config checkpoint BEFORE");
+  await expect(
+    await command(page, "show flogi database interface fc1/1"),
+  ).toContainText("21:00:00:24:ff:01:00:01");
+  await input.fill("sh int fc3/17 counters err");
+  await input.press("Tab");
+  await expect(input).toHaveValue(/show interface fc3\/17 counters errors/);
+  await expect(page.locator(".error-entry")).toHaveCount(0);
+});

@@ -46,7 +46,15 @@ show vsan 30
 copy running-config startup-config
 ```
 
-运行配置与启动配置独立；`copy running-config startup-config` 或 `write memory` 保存启动配置，`reload` 从启动配置恢复。浏览器自动保存包含当前运行配置和故障；重置设备会恢复该设备的初始实验状态。MDS 9710 预装两张 48 口模块（fc1/1–48、fc2/1–48）；9396 提供 fc1/1–96。初始 fc1/1、fc1/2 分别连接主机和存储，位于 VSAN 10 并已完成 zoning。两台模拟设备各自独立，不同步配置或邻居状态。
+运行配置与启动配置独立；`copy running-config startup-config` 或 `write memory` 保存启动配置，`reload` 从启动配置恢复。浏览器自动保存包含当前运行配置和故障；重置设备会恢复该设备的初始实验状态。MDS 9710 预装四张 48 口模块（fc1/1–48 至 fc4/1–48）；9396 提供 fc1/1–96。初始 fc1/1、fc1/2 分别连接主机和存储，位于 VSAN 10 并已完成 zoning。两台模拟设备各自独立，不同步配置或邻居状态。
+
+## 日常运维
+
+[日常运维练习](docs/operations.md) 提供可以直接粘贴的示例，涵盖端口误码与拥塞、按 pWWN 和别名追查登录与分区、增强 Zoning 的差异和提交、配置备份与回滚、管理口与日志。终端的命令参考和 Tab 补全也可查找这些命令。
+
+## 2026 配置基线
+
+已覆盖 2026 年 MDS 常规配置基线五张工作表中的命令，并补充查询、撤销、保存和重载操作。命令参考面板新增“2026 配置基线”分组。范围、示例和模拟限制见 [配置基线说明](docs/baseline-2026.md)。
 
 ## 故障
 
@@ -73,7 +81,7 @@ clear lab faults
 
 ## 模拟范围
 
-这是浏览器内的行为模拟器，覆盖上述常见管理和排障流程，并非完整 Cisco NX-OS 或硬件仿真。环境传感器、系统资源、路由/邻居、流量和计时采用实验数据；不执行真实 SSH、FC 数据转发、HA 切换、固件操作、远程账户认证或增强 zoning 事务。未知/未实现的命令明确返回错误。完整可用命令可在终端中用 `?` 查看，不会将不支持的命令伪装成执行成功。
+这是浏览器内的行为模拟器，覆盖上述常见管理和排障流程，并非完整 Cisco NX-OS 或硬件仿真。环境传感器、系统资源、路由/邻居、流量和计时采用实验数据；不执行真实 SSH、FC 数据转发、HA 切换、固件操作、远程账户认证或多交换机 zoning 锁协商。未知/未实现的命令明确返回错误。完整可用命令可在终端中用 `?` 查看，不会将不支持的命令伪装成执行成功。
 
 ## 结构
 
@@ -86,10 +94,10 @@ clear lab faults
 
 ## GitHub Pages
 
-仓库已包含 `.github/workflows/pages.yml`，使用 GitHub Actions 构建并发布 `dist/`，自动适配仓库路径或自定义域名。部署前请先将 `codex/mds-lab` 分支合并到 `main`。
+仓库已包含 `.github/workflows/pages.yml`，使用 GitHub Actions 构建并发布 `dist/`，自动适配仓库路径或自定义域名。推送到 `main` 时会自动测试、构建并部署。
 
 1. 在仓库的 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。
 2. 合并分支到 `main`，触发 **Deploy MDS Lab to GitHub Pages**；若合并时还未启用 Pages，可启用后在 **Actions** 中选择此工作流并点击 **Run workflow**，选择 `main`。
-3. 等待 `build` 和 `deploy` 成功，在 **Settings → Pages** 查看实际访问地址。默认地址为 `https://hkysxm.github.io/fake-ciscomds-emulator/`。
+3. 等待 `build` 和 `deploy` 成功，在 **Settings → Pages** 查看实际访问地址。[打开 MDS Lab](https://hkysxm.github.io/fake-ciscomds-emulator/)。
 
 普通 GitHub Pages 网站通常公开可访问；私有仓库发布 Pages 需要支持该功能的 GitHub 套餐，私有仓库本身不会让 Pages 网站自动变为私有。如果需要访问控制，请使用支持站点访问控制的部署方式。此应用的命令与配置仍仅存储在访问者各自的浏览器中，不会提交回仓库。

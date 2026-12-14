@@ -1,7 +1,11 @@
-import { canCommunicate, memberWwn } from "./connectivity";
+import { executeBaseline } from "./baseline";
+import { configureZoning, wwnPattern } from "./zoning";
+import { canCommunicate } from "./connectivity";
 import { executeSan } from "./san";
-import type { Context, Session, SwitchState, Zone } from "./model";
+import type { Context, Session, SwitchState } from "./model";
 import {
+  createSwitch,
+  resolvePorts,
   FAULTS,
   context,
   fcid,
@@ -10,10 +14,11 @@ import {
   operationalMode,
   snapshot,
   toggleFault,
-  zoneKey,
 } from "./model";
-import { expandCommand, suggestions } from "./catalog";
-import { show } from "./show";
+import { expandCommand, matchesFor, suggestions } from "./catalog";
+import { show, selectSections } from "./show";
+import { configFiles } from "./config-files";
+import { management, validIp } from "./management";
 export type Result = {
   state: SwitchState;
   session: Session;
@@ -21,31 +26,10 @@ export type Result = {
   error: boolean;
   clear?: boolean;
 };
-const wwnPattern = /^(?:[0-9a-f]{2}:){7}[0-9a-f]{2}$/i;
 const validName = (s: string) => /^[a-zA-Z][\w.-]{0,63}$/.test(s);
-const ipPattern = /^(?:\d{1,3}\.){3}\d{1,3}$/;
-const validIp = (s: string) =>
-  ipPattern.test(s) && s.split(".").every((n) => Number(n) <= 255);
 const validVsan = (v: number) =>
   Number.isInteger(v) && v >= 1 && v <= 4093 && v !== 4079;
-export function resolvePorts(s: SwitchState, text: string): string[] | null {
-  const ids: string[] = [];
-  for (const part of text.replace(/\s/g, "").split(",")) {
-    const m = part.match(/^(fc\d+\/)(\d+)(?:-(?:fc\d+\/)?(\d+))?$/i);
-    if (!m) return null;
-    const endSlot = part.match(/-(fc\d+\/)/i)?.[1];
-    if (endSlot && endSlot.toLowerCase() !== m[1].toLowerCase()) return null;
-    const start = Number(m[2]),
-      end = Number(m[3] ?? m[2]);
-    if (end < start || end - start > 96) return null;
-    for (let i = start; i <= end; i++) {
-      const id = `${m[1].toLowerCase()}${i}`;
-      if (!s.ports[id]) return null;
-      ids.push(id);
-    }
-  }
-  return [...new Set(ids)];
-}
+export { resolvePorts } from "./model";
 function resolveVsanList(text: string): number[] | null {
   const ids: number[] = [];
   if (text === "all")
@@ -79,7 +63,12 @@ export function execute(
   const done = (output = "", error = false): Result => ({
     state: s,
     session,
-    output,
+    output:
+      session.monitor && s.logs.length > original.logs.length
+        ? [output, ...s.logs.slice(original.logs.length)]
+            .filter(Boolean)
+            .join("\n")
+        : output,
     error,
   });
   const fail = (message: string) => done(`% ${message}`, true);
@@ -88,13 +77,24 @@ export function execute(
   };
   let raw = input.trim();
   if (!raw) return done();
+  // Split command separators only outside quoted strings.
+  const commands = raw.match(/(?:[^;"']|"[^"]*"|'[^']*')+/g) ?? [];
+  if (commands.length > 1) {
+    let result = done();
+    const output: string[] = [];
+    for (const command of commands) {
+      result = execute(result.state, result.session, command);
+      if (result.output) output.push(result.output);
+      if (result.error) break;
+    }
+    return { ...result, output: output.join("\n") };
+  }
+  if (raw.startsWith("!")) return done();
   session.history = [...session.history, raw].slice(-200);
   if (raw.endsWith("?")) {
     const base = raw.slice(0, -1).trim();
     const expanded = expandCommand(base).command;
-    const matches = suggestions(session).filter((c) =>
-      c.toLowerCase().startsWith(expanded.toLowerCase()),
-    );
+    const matches = matchesFor(expanded, session);
     return done(
       matches.length
         ? matches.map((c) => `  ${c}`).join("\n")
@@ -106,7 +106,15 @@ export function execute(
     const result = executeSan(s, raw);
     return done(result.output, result.error);
   }
-  const pipeIndex = raw.indexOf("|");
+  let pipeIndex = -1,
+    quoted = false;
+  for (let i = 0; i < raw.length; i++) {
+    if (raw[i] === '"') quoted = !quoted;
+    if (raw[i] === "|" && !quoted) {
+      pipeIndex = i;
+      break;
+    }
+  }
   if (pipeIndex >= 0) {
     const command = raw.slice(0, pipeIndex).trim();
     if (!/^sh(?:ow)?\b/i.test(command))
@@ -116,20 +124,36 @@ export function execute(
     if (result.error) return result;
     const pipes = raw
       .slice(pipeIndex + 1)
-      .split("|")
+      .split(
+        /\|(?=\s*(?:include|inc|i|exclude|exc|begin|beg|count|section|head|last|no-more)(?:\s|$))/,
+      )
       .map((p) => p.trim());
     for (const pipe of pipes) {
       const m = pipe.match(
-        /^(include|inc|exclude|exc|begin|beg|count|section)(?:\s+(.+))?$/,
+        /^(include|inc|i|exclude|exc|begin|beg|count|section|head|last|no-more)(?:\s+(.+))?$/,
       );
       if (!m)
         return fail(
-          "Invalid output filter. Use include, exclude, begin, count or section.",
+          "Invalid output filter. Use include, exclude, begin, count, section, head, last or no-more.",
         );
       try {
         const regex = new RegExp(m[2] ?? ".*", "i");
         const lines = result.output.split("\n");
-        if (["include", "inc", "section"].includes(m[1]))
+        if (m[1] === "section")
+          result.output = selectSections(lines, (line) =>
+            regex.test(line),
+          ).join("\n");
+        if (m[1] === "head" || m[1] === "last") {
+          const n = m[2] ?? "10";
+          if (!/^\d+$/.test(n) || Number(n) < 1)
+            return fail("Expected a positive line count.");
+          result.output = (
+            m[1] === "head" ? lines.slice(0, +n) : lines.slice(-Number(n))
+          ).join("\n");
+        }
+        if (m[1] === "no-more" && m[2])
+          return fail("Unexpected filter argument.");
+        if (["include", "inc", "i"].includes(m[1]))
           result.output = lines.filter((l) => regex.test(l)).join("\n");
         if (["exclude", "exc"].includes(m[1]))
           result.output = lines.filter((l) => !regex.test(l)).join("\n");
@@ -153,6 +177,10 @@ export function execute(
     return done(result.output, result.error);
   }
   const current = context(session);
+  const files = configFiles(s, session, raw);
+  if (files) return done(files.output, files.error);
+  const managed = management(s, session, raw);
+  if (managed) return done(managed.output, managed.error);
   if (raw === "help")
     return done(
       "Use ? for available commands. Use <command> ? for context help.\nTab: complete  ↑/↓: history  Ctrl+C: cancel  Ctrl+L: clear  Ctrl+Z: end\n\n" +
@@ -160,6 +188,15 @@ export function execute(
           .map((c) => `  ${c}`)
           .join("\n"),
     );
+  if (
+    current.mode !== "exec" ||
+    /^(?:clear zone lock|copy active-zoneset) /.test(raw)
+  ) {
+    const zoning = configureZoning(s, session, raw);
+    if (zoning) return done(zoning.output, zoning.error);
+  }
+  const baselineResult = executeBaseline(s, session, raw);
+  if (baselineResult) return done(baselineResult.output, baselineResult.error);
   if (raw.startsWith("show ")) {
     const result = show(s, raw);
     return result === null
@@ -190,18 +227,43 @@ export function execute(
       "[########################################] 100%\nCopy complete, now saving to disk (please wait)...\nCopy complete.",
     );
   }
-  if (/^terminal (?:length|width) \d+$/.test(raw)) return done();
+  if (raw === "write erase") {
+    s.saved = null;
+    return done(
+      "Startup configuration erased. Running configuration is unchanged until reload.",
+    );
+  }
   if (raw === "reload") {
-    if (!s.saved)
-      return fail(
-        "No startup configuration. Save configuration before reloading.",
-      );
-    Object.assign(s, structuredClone(s.saved));
+    const erased = !s.saved;
+    if (!s.saved) {
+      const fresh = createSwitch(s.model);
+      fresh.vsans = { 1: fresh.vsans[1] };
+      fresh.zones = {};
+      fresh.zoneSets = {};
+      fresh.activeZoneSets = {};
+      fresh.deviceAliases = {};
+      fresh.features = [];
+      fresh.mgmtIp = "";
+      fresh.gateway = "";
+      for (const p of Object.values(fresh.ports))
+        Object.assign(p, {
+          description: "",
+          vsan: 1,
+          adminDown: true,
+          mode: "F",
+          trunk: false,
+        });
+      Object.assign(s, snapshot(fresh));
+    } else Object.assign(s, structuredClone(s.saved));
     session.stack = [{ mode: "exec" }];
     s.pendingAliases = {};
-    s.logs.push("%SYSTEM-5-RELOAD: Configuration restored from startup-config");
+    s.pendingZones = {};
+    const message = erased
+      ? "No startup configuration. Loaded factory defaults."
+      : "Startup configuration restored.";
+    s.logs.push("%SYSTEM-5-RELOAD: " + message);
     return done(
-      "Reloading simulated switch...\nStartup configuration restored. Physical faults remain injected.",
+      `Reloading simulated switch...\n${message} Physical faults remain injected.`,
     );
   }
   if (raw === "clear logging logfile" || raw === "clear logging") {
@@ -224,6 +286,8 @@ export function execute(
   if (clearZones) {
     const vsan = Number(clearZones[1]);
     if (!s.vsans[vsan]) return fail("VSAN does not exist.");
+    if (s.pendingZones[vsan])
+      return fail("Commit or discard the pending zoning session first.");
     if (s.activeZoneSets[vsan])
       return fail(
         "Deactivate the active zoneset before clearing the zoning database.",
@@ -263,9 +327,11 @@ export function execute(
   if (/^(?:ping|traceroute) /.test(raw)) {
     const target = raw.split(" ")[1];
     if (!validIp(target)) return fail("Enter a valid IPv4 address.");
-    const reachable = [s.mgmtIp.split("/")[0], s.gateway, "127.0.0.1"].includes(
-      target,
-    );
+    const reachable =
+      target === "127.0.0.1" ||
+      (!!s.mgmtIp &&
+        !s.baseline.sections["interface mgmt0"]?.shutdown &&
+        [s.mgmtIp.split("/")[0], s.gateway].includes(target));
     return done(
       raw.startsWith("ping")
         ? `PING ${target} (simulated)\n${reachable ? Array.from({ length: 5 }, (_, i) => `64 bytes from ${target}: icmp_seq=${i} ttl=64 time=0.4 ms`).join("\n") : "Request timed out. No route to the simulated destination."}\n\n--- ${target} ping statistics ---\n5 packets transmitted, ${reachable ? 5 : 0} received, ${reachable ? 0 : 100}% packet loss`
@@ -273,19 +339,22 @@ export function execute(
     );
   }
   const ping = raw.match(
-    /^fcping (?:pwwn (\S+)|fcid (0x[\da-f]+)) vsan (\d+)(?: count (\d+))?$/i,
+    /^(?:fcping|fctrace) (?:pwwn (\S+)|fcid (0x[\da-f]{6})|device-alias ([\w.-]+)) vsan (\d+)(?: count (\d+))?$/i,
   );
   if (ping) {
-    const v = Number(ping[3]),
-      count = Number(ping[4] ?? 5);
+    const v = Number(ping[4]),
+      count = Number(ping[5] ?? 5);
+    const target = ping[3] ? s.deviceAliases[ping[3]] : ping[1];
+    if (ping[3] && !Object.hasOwn(s.deviceAliases, ping[3]))
+      return fail("Device-alias does not exist.");
     if (!s.vsans[v]) return fail(`VSAN ${v} does not exist.`);
     if (count < 1 || count > 100) return fail("Count must be 1-100.");
     if (ping[1] && !wwnPattern.test(ping[1])) return fail("Invalid pWWN.");
     const dest = Object.values(s.ports).find(
       (p) =>
         p.vsan === v &&
-        (ping[1]
-          ? p.wwn === ping[1].toLowerCase()
+        (target
+          ? p.wwn === target.toLowerCase()
           : fcid(s, p) === ping[2].toLowerCase()),
     );
     const source = Object.values(s.ports).find(
@@ -304,9 +373,29 @@ export function execute(
       (hasFault(s, "zoning-block", dest.id) ||
         hasFault(s, "zoning-block", source.id) ||
         !canCommunicate(s, source.wwn, dest.wwn, v));
+    if (raw.startsWith("fctrace ")) {
+      if (ping[5]) return fail("Count applies to fcping only.");
+      const heading = `FCTRACE VSAN ${v} to ${target ?? ping[2]} (simulated local path)`;
+      if (!up)
+        return done(
+          heading + "\nDestination unreachable: no active FLOGI / link down.",
+        );
+      if (blocked)
+        return done(
+          heading + "\nDestination unreachable: zoning access denied.",
+        );
+      return done(
+        [
+          heading,
+          `Source ${source.wwn} (${fcid(s, source)})`,
+          `  1  ${s.hostname}  ${source.id} -> ${dest.id}  Domain ${s.vsans[v].domain}`,
+          `Destination ${dest.wwn} (${fcid(s, dest)})`,
+        ].join("\n"),
+      );
+    }
     const success = up && !blocked;
     return done(
-      `FCPING ${ping[1] ?? ping[2]} VSAN ${v} (simulated endpoint test)\n${success ? "!".repeat(count) : ".".repeat(count)}\n${count} frames sent, ${success ? count : 0} frames received\n${success ? "Round-trip min/avg/max = 0.1/0.2/0.3 ms" : !up ? "Destination unreachable: no active FLOGI / link down." : "Destination unreachable: zoning access denied."}`,
+      `FCPING ${target ?? ping[2]} VSAN ${v} (simulated endpoint test)\n${success ? "!".repeat(count) : ".".repeat(count)}\n${count} frames sent, ${success ? count : 0} frames received\n${success ? "Round-trip min/avg/max = 0.1/0.2/0.3 ms" : !up ? "Destination unreachable: no active FLOGI / link down." : "Destination unreachable: zoning access denied."}`,
     );
   }
   if (current.mode === "exec")
@@ -321,32 +410,55 @@ export function execute(
   if (defaults) {
     const ids = resolvePorts(s, defaults[1]);
     if (!ids) return fail("Invalid interface or range.");
+    for (const id of ids) delete s.baseline.sections[`interface ${id}`];
     for (const id of ids)
       Object.assign(s.ports[id], {
         description: "",
-        mode: "F",
+        overrides: [],
+        mode: (s.baseline.global["system default switchport mode"]
+          ?.split(" ")
+          .at(-1) ?? "F") as "F" | "E" | "auto",
         speed: 32,
         speedAuto: false,
         bbCredit: 16,
         beacon: false,
         linkTraps: true,
-        adminDown: false,
+        adminDown:
+          s.baseline.global["system default switchport shutdown"] ===
+          "system default switchport shutdown",
         vsan: 1,
-        trunk: false,
+        trunk: /(?:on|auto)$/.test(
+          s.baseline.global["system default switchport trunk mode"] ?? "",
+        ),
         allowedVsans: [1, 10, 20],
         portChannel: null,
       });
     return configChanged();
   }
-  const clone = raw.match(/^(zone|zoneset) clone (\S+) (\S+) vsan (\d+)$/);
-  if (clone) {
-    const [, kind, from, to, v] = clone;
-    if (!validName(to)) return fail("Invalid destination name.");
-    const db = kind === "zone" ? s.zones : s.zoneSets;
-    const source = db[zoneKey(from, Number(v))];
-    if (!source) return fail("Source does not exist.");
-    if (db[zoneKey(to, Number(v))]) return fail("Destination already exists.");
-    db[zoneKey(to, Number(v))] = { ...structuredClone(source), name: to };
+  function makeChannel(key: string, first?: SwitchState["ports"][string]) {
+    const base = first ?? createSwitch(s.model).ports["fc1/3"];
+    return {
+      ...structuredClone(base),
+      id: "port-channel " + key,
+      portChannel: null,
+      description: "",
+      connected: false,
+      rx: 0,
+      tx: 0,
+      crc: 0,
+    };
+  }
+  const removeChannel = raw.match(/^no interface port-channel\s*(\d+)$/);
+  if (removeChannel) {
+    const id = String(Number(removeChannel[1]));
+    const members = Object.values(s.ports).filter((p) => p.portChannel === +id);
+    if (!s.baseline.portChannels[id] && !members.length)
+      return fail("Port-channel does not exist.");
+    for (const p of members) p.portChannel = null;
+    delete s.baseline.portChannels[id];
+    delete s.baseline.sections["interface port-channel " + id];
+    if (current.mode === "port-channel" && current.key === id)
+      session.stack.pop();
     return configChanged();
   }
   const int = raw.match(/^interface (?:range )?(.+)$/i);
@@ -359,7 +471,10 @@ export function execute(
     if (pc) {
       if (Number(pc[1]) < 1 || Number(pc[1]) > 256)
         return fail("Port-channel ID must be 1-256.");
-      push({ mode: "port-channel", key: pc[1] });
+      const key = String(Number(pc[1]));
+      const first = Object.values(s.ports).find((p) => p.portChannel === +key);
+      s.baseline.portChannels[key] ??= makeChannel(key, first);
+      push({ mode: "port-channel", key });
       return done();
     }
     const ids = resolvePorts(s, int[1]);
@@ -398,6 +513,9 @@ export function execute(
   if (feature) {
     if (
       ![
+        "http-server",
+        "tacacs+",
+        "fcip",
         "npiv",
         "fport-channel-trunk",
         "ssh",
@@ -412,79 +530,6 @@ export function execute(
     if (!feature[1]) s.features.push(feature[2]);
     return configChanged();
   }
-  const zoneDef = raw.match(
-    /^(no )?(zone|zoneset|fcalias) name (\S+) vsan (\d+)$/,
-  );
-  if (zoneDef) {
-    const [, no, kind, name, v] = zoneDef,
-      vsan = Number(v),
-      key = zoneKey(name, vsan);
-    if (!validName(name))
-      return fail(
-        "Invalid name. Use letters, digits, underscores, dots and hyphens.",
-      );
-    if (!s.vsans[vsan])
-      return fail(
-        `VSAN ${vsan} does not exist. Create it in vsan database first.`,
-      );
-    const target =
-      kind === "zone" ? s.zones : kind === "zoneset" ? s.zoneSets : s.aliases;
-    if (no) {
-      if (!target[key]) return fail(`${kind} ${name} does not exist.`);
-      if (kind === "zoneset" && s.activeZoneSets[vsan]?.name === name)
-        return fail("Deactivate the zoneset before deleting it.");
-      if (
-        kind === "zone" &&
-        Object.values(s.zoneSets).some(
-          (z) => z.vsan === vsan && z.members.includes(name),
-        )
-      )
-        return fail("Zone is a member of a zoneset. Remove membership first.");
-      delete target[key];
-      return configChanged();
-    }
-    target[key] ??= { name, vsan, members: [] };
-    push({
-      mode:
-        kind === "zone" ? "zone" : kind === "zoneset" ? "zoneset" : "fcalias",
-      key,
-      vsan,
-    });
-    return configChanged();
-  }
-  const activate = raw.match(/^(no )?zoneset activate name (\S+) vsan (\d+)$/);
-  if (activate) {
-    const [, no, name, v] = activate,
-      vsan = Number(v),
-      zs = s.zoneSets[zoneKey(name, vsan)];
-    if (no) {
-      if (s.activeZoneSets[vsan]?.name !== name)
-        return fail("Zoneset is not active.");
-      delete s.activeZoneSets[vsan];
-      return configChanged("Zoneset deactivated.");
-    }
-    if (!zs) return fail(`Zoneset ${name} does not exist in VSAN ${vsan}.`);
-    if (!zs.members.length) return fail("Cannot activate an empty zoneset.");
-    const zones: Zone[] = [];
-    for (const member of zs.members) {
-      const z = s.zones[zoneKey(member, vsan)];
-      if (!z?.members.length)
-        return fail(`Zone ${member} is undefined or empty.`);
-      for (const m of z.members) {
-        if (
-          !memberWwn(s, m, vsan).length &&
-          /^(?:device-alias|fcalias) /.test(m)
-        )
-          return fail(`Unresolved zone member: ${m}`);
-      }
-      zones.push(structuredClone(z));
-    }
-    s.activeZoneSets[vsan] = { name, zones };
-    s.logs.push(
-      `%ZONE-5-ACTIVATION: Zoneset ${name} activated in VSAN ${vsan}`,
-    );
-    return configChanged(`Zoneset ${name} activated in VSAN ${vsan}.`);
-  }
   const defaultZone = raw.match(/^zone default-zone (permit|deny) vsan (\d+)$/);
   if (defaultZone) {
     const v = s.vsans[Number(defaultZone[2])];
@@ -492,10 +537,16 @@ export function execute(
     v.defaultZone = defaultZone[1] as "permit" | "deny";
     return configChanged();
   }
-  const distribute = raw.match(/^zoneset distribute full vsan (\d+)$/);
-  if (distribute) {
-    if (!s.vsans[Number(distribute[1])]) return fail("VSAN does not exist.");
-    return done("Full zoneset distribution completed (local simulation).");
+  const resetDomain = raw.match(/^no fcdomain (priority|domain) vsan (\d+)$/);
+  if (resetDomain) {
+    const v = s.vsans[Number(resetDomain[2])];
+    if (!v) return fail("VSAN does not exist.");
+    if (resetDomain[1] === "priority") v.priority = s.fcdomainPriority;
+    else {
+      v.domain = s.model === "9710" ? 1 : 2;
+      delete v.domainMode;
+    }
+    return configChanged();
   }
   const domain = raw.match(
     /^fcdomain domain (\d+) (?:static|preferred) vsan (\d+)$/,
@@ -506,6 +557,7 @@ export function execute(
     const n = Number(domain[1]);
     if (n < 1 || n > 239) return fail("Domain ID must be 1-239.");
     v.domain = n;
+    v.domainMode = raw.includes(" preferred ") ? "preferred" : "static";
     return configChanged();
   }
   const priority = raw.match(/^fcdomain priority (\d+)(?: vsan (\d+))?$/);
@@ -529,14 +581,6 @@ export function execute(
     s.logs.push(`%FCDOMAIN-5-RESTART: Domain restarted in VSAN ${restart[1]}`);
     return done("Fcdomain restarted (simulated).");
   }
-  const ntp = raw.match(/^(no )?ntp server (\S+)$/);
-  if (ntp) {
-    if (!validIp(ntp[2]) && !/^(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}$/.test(ntp[2]))
-      return fail("Invalid NTP server address.");
-    s.ntpServers = s.ntpServers.filter((n) => n !== ntp[2]);
-    if (!ntp[1]) s.ntpServers.push(ntp[2]);
-    return configChanged();
-  }
   const gateway = raw.match(/^ip default-gateway (\S+)$/);
   if (gateway) {
     if (!validIp(gateway[1])) return fail("Invalid IPv4 address.");
@@ -551,6 +595,18 @@ export function execute(
   }
   if (current.mode === "interface" || current.mode === "port-channel") {
     if (current.key === "mgmt0") {
+      const dotted = raw.match(/^ip address (\S+) (\S+)$/);
+      if (dotted) {
+        if (!validIp(dotted[1]) || !validIp(dotted[2]))
+          return fail("Invalid IPv4 address or netmask.");
+        const bits = dotted[2]
+          .split(".")
+          .map((x) => Number(x).toString(2).padStart(8, "0"))
+          .join("");
+        if (!/^1*0*$/.test(bits)) return fail("Netmask must be contiguous.");
+        s.mgmtIp = `${dotted[1]}/${bits.replace(/0/g, "").length}`;
+        return configChanged();
+      }
       const ip = raw.match(/^ip address (\S+)$/);
       if (ip) {
         const [addr, prefix] = ip[1].split("/");
@@ -559,70 +615,95 @@ export function execute(
         s.mgmtIp = ip[1];
         return configChanged();
       }
-      if (raw === "no shutdown") return done();
+
       return fail(
-        "mgmt0 supports ip address <address/prefix> and no shutdown in this lab.",
+        "Use ip address <address/prefix>, ip address <address> <mask>, shutdown or no shutdown.",
       );
     }
     const ids =
       current.mode === "port-channel"
-        ? Object.values(s.ports)
-            .filter((p) => p.portChannel === Number(current.key))
-            .map((p) => p.id)
+        ? [
+            "pc:" + current.key,
+            ...Object.values(s.ports)
+              .filter((p) => p.portChannel === Number(current.key))
+              .map((p) => p.id),
+          ]
         : (current.key ?? "").split(",");
-    if (!ids.length)
-      return fail(
-        "Port-channel has no members. Assign interfaces using channel-group first.",
-      );
+    const port = (id: string) =>
+      id.startsWith("pc:") ? s.baseline.portChannels[id.slice(3)] : s.ports[id];
     const apply = (fn: (id: string) => void) => {
       ids.forEach(fn);
       return configChanged();
     };
+    if (
+      /^(?:no )?channel mode (active|on)$/.test(raw) &&
+      current.mode === "port-channel"
+    ) {
+      const key = `interface port-channel ${current.key}`;
+      s.baseline.sections[key] ??= {};
+      s.baseline.sections[key].channel = raw;
+      return configChanged();
+    }
+    if (/^(?:no )?switchport rate-mode dedicated$/.test(raw)) {
+      for (const id of ids) {
+        const key = `interface ${port(id).id}`;
+        s.baseline.sections[key] ??= {};
+        if (raw.startsWith("no ")) delete s.baseline.sections[key].rate;
+        else s.baseline.sections[key].rate = raw;
+      }
+      return configChanged();
+    }
     const credit = raw.match(/^switchport fcrxbbcredit (\d+)$/);
     if (credit) {
       const n = Number(credit[1]);
       if (n < 1 || n > 500) return fail("Lab receive BB Credit range: 1-500.");
       return apply((id) => {
-        s.ports[id].bbCredit = n;
+        port(id).bbCredit = n;
       });
     }
     if (raw === "no switchport fcrxbbcredit")
       return apply((id) => {
-        s.ports[id].bbCredit = 16;
+        port(id).bbCredit = 16;
       });
     if (raw === "beacon" || raw === "no beacon")
       return apply((id) => {
-        s.ports[id].beacon = raw === "beacon";
+        port(id).beacon = raw === "beacon";
       });
     if (raw === "snmp trap link-status" || raw === "no snmp trap link-status")
       return apply((id) => {
-        s.ports[id].linkTraps = !raw.startsWith("no ");
+        port(id).linkTraps = !raw.startsWith("no ");
       });
     const portVsan = raw.match(/^switchport vsan (\d+)$/);
     if (portVsan || raw === "no switchport vsan") {
       const v = portVsan ? Number(portVsan[1]) : 1;
       if (!s.vsans[v]) return fail("VSAN does not exist.");
       return apply((id) => {
-        s.ports[id].vsan = v;
+        port(id).vsan = v;
       });
     }
     const resetField: Record<string, () => Result> = {
       "no switchport speed": () =>
         apply((id) => {
-          s.ports[id].speed = 32;
-          s.ports[id].speedAuto = false;
+          port(id).speed = 32;
+          port(id).speedAuto = false;
         }),
       "no switchport mode": () =>
         apply((id) => {
-          s.ports[id].mode = "F";
+          port(id).overrides = port(id).overrides?.filter((x) => x !== "mode");
+          port(id).mode = (s.baseline.global["system default switchport mode"]
+            ?.split(" ")
+            .at(-1) ?? "F") as "F" | "E" | "auto";
         }),
       "no switchport trunk mode": () =>
         apply((id) => {
-          s.ports[id].trunk = false;
+          port(id).overrides = port(id).overrides?.filter((x) => x !== "trunk");
+          port(id).trunk = /(?:on|auto)$/.test(
+            s.baseline.global["system default switchport trunk mode"] ?? "",
+          );
         }),
       "no switchport trunk allowed vsan": () =>
         apply((id) => {
-          s.ports[id].allowedVsans = [1, 10, 20];
+          port(id).allowedVsans = [1, 10, 20];
         }),
     };
     if (resetField[raw]) return resetField[raw]();
@@ -632,7 +713,7 @@ export function execute(
     if (endpoint) {
       if (endpoint[1].toLowerCase() === "disconnect")
         return apply((id) => {
-          s.ports[id].connected = false;
+          port(id).connected = false;
         });
       if (ids.length !== 1)
         return fail("Connect one endpoint at a time (unique PWWN required).");
@@ -645,32 +726,38 @@ export function execute(
       )
         return fail("PWWN already connected to another port.");
       return apply((id) => {
-        s.ports[id].connected = true;
-        s.ports[id].wwn = wwn;
-        s.ports[id].role =
+        port(id).connected = true;
+        port(id).wwn = wwn;
+        port(id).role =
           endpoint[2][0].toUpperCase() + endpoint[2].slice(1).toLowerCase();
       });
     }
     if (raw === "shutdown" || raw === "no shutdown")
       return apply((id) => {
-        s.ports[id].adminDown = raw === "shutdown";
+        port(id).overrides = [
+          ...new Set([...(port(id).overrides ?? []), "adminDown"]),
+        ];
+        port(id).adminDown = raw === "shutdown";
         s.logs.push(
           `%PORT-5-IF_${raw === "shutdown" ? "DOWN" : "UP"}: ${id} administratively ${raw === "shutdown" ? "disabled" : "enabled"}`,
         );
       });
-    if (raw === "no description")
+    if (raw === "no description" || raw === "no switchport description")
       return apply((id) => {
-        s.ports[id].description = "";
+        port(id).description = "";
       });
-    const desc = raw.match(/^description (.+)$/);
+    const desc = raw.match(/^(?:switchport )?description (.+)$/);
     if (desc)
       return apply((id) => {
-        s.ports[id].description = desc[1].slice(0, 160);
+        port(id).description = desc[1].slice(0, 160);
       });
     const mode = raw.match(/^switchport mode (F|E|auto)$/i);
     if (mode)
       return apply((id) => {
-        s.ports[id].mode =
+        port(id).overrides = [
+          ...new Set([...(port(id).overrides ?? []), "mode"]),
+        ];
+        port(id).mode =
           mode[1].toLowerCase() === "auto"
             ? "auto"
             : (mode[1].toUpperCase() as "E" | "F");
@@ -681,14 +768,17 @@ export function execute(
       if (![2, 4, 8, 16, 32].includes(n))
         return fail("Supported speeds: auto, 2000, 4000, 8000, 16000, 32000.");
       return apply((id) => {
-        s.ports[id].speed = n;
-        s.ports[id].speedAuto = speed[1] === "auto";
+        port(id).speed = n;
+        port(id).speedAuto = speed[1] === "auto";
       });
     }
     const trunk = raw.match(/^switchport trunk mode (on|off|auto)$/);
     if (trunk)
       return apply((id) => {
-        s.ports[id].trunk = trunk[1] !== "off";
+        port(id).overrides = [
+          ...new Set([...(port(id).overrides ?? []), "trunk"]),
+        ];
+        port(id).trunk = trunk[1] !== "off";
       });
     const allowed = raw.match(
       /^switchport trunk allowed vsan (?:(add|remove) )?(\S+)$/,
@@ -700,7 +790,7 @@ export function execute(
           "Invalid VSAN list. Use IDs, ranges or comma-separated IDs.",
         );
       return apply((id) => {
-        const p = s.ports[id];
+        const p = port(id);
         p.allowedVsans =
           allowed[1] === "add"
             ? [...new Set([...p.allowedVsans, ...list])].sort((a, b) => a - b)
@@ -713,23 +803,61 @@ export function execute(
     if (channel) {
       const n = Number(channel[2]);
       if (n < 1 || n > 256) return fail("Port-channel ID must be 1-256.");
+      if (current.mode === "port-channel")
+        return fail("Only physical interfaces can join a channel group.");
+      if (channel[1] && ids.some((id) => port(id).portChannel !== n))
+        return fail("Interface is not in this channel group.");
+      if (!channel[1])
+        s.baseline.portChannels[String(n)] ??= makeChannel(
+          String(n),
+          port(ids[0]),
+        );
       return apply((id) => {
-        s.ports[id].portChannel = channel[1] ? null : n;
+        const pc = s.baseline.portChannels[String(n)];
+        if (!channel[1] && pc) {
+          for (const field of [
+            "mode",
+            "speed",
+            "speedAuto",
+            "trunk",
+            "allowedVsans",
+            "bbCredit",
+            "vsan",
+          ] as const)
+            Object.assign(port(id), { [field]: structuredClone(pc[field]) });
+        }
+        port(id).portChannel = channel[1] ? null : n;
       });
     }
   }
   if (current.mode === "vsan") {
+    const resetName = raw.match(/^no vsan (\d+) name(?: \S+)?$/);
+    if (resetName) {
+      const v = s.vsans[Number(resetName[1])];
+      if (!v) return fail("VSAN does not exist.");
+      v.name = v.id === 1 ? "default" : "VSAN" + String(v.id).padStart(4, "0");
+      return configChanged();
+    }
     const v = raw.match(
       /^(no )?vsan (\d+)(?: (name) (\S+)| (interface) (.+)| (suspend))?$/,
     );
     if (v) {
-      const [, no, id, , name, , portRange, suspended] = v,
+      const [, no, id, , quotedName, , portRange, suspended] = v,
+        name = quotedName?.replace(/^"|"$/g, ""),
         n = Number(id);
       if (!validVsan(n))
         return fail("VSAN ID must be 1-4093 (4079 is reserved).");
       if (no && !s.vsans[n]) return fail(`VSAN ${n} does not exist.`);
       if (no && !suspended && !portRange) {
         if (n === 1) return fail("Default VSAN 1 cannot be deleted.");
+        if (s.pendingZones[n])
+          return fail("Commit or discard the pending zoning session first.");
+        for (const prefix of [
+          "zone mode",
+          "zoneset distribute full",
+          "zoneset overwrite-control",
+        ])
+          delete s.baseline.global[`${prefix} vsan ${n}`];
         delete s.vsans[n];
         Object.values(s.ports).forEach((p) => {
           if (p.vsan === n) p.vsan = 1;
@@ -748,7 +876,8 @@ export function execute(
       }
       const ids = portRange ? resolvePorts(s, portRange) : [];
       if (!ids) return fail("Invalid interface range.");
-      if (name && !validName(name)) return fail("Invalid VSAN name.");
+      if (name && !/^[a-zA-Z0-9_][\w.-]{0,63}$/.test(name))
+        return fail("Invalid VSAN name.");
       s.vsans[n] ??= {
         id: n,
         name: `VSAN${n.toString().padStart(4, "0")}`,
@@ -762,40 +891,6 @@ export function execute(
       ids.forEach((id) => {
         s.ports[id].vsan = no ? 1 : n;
       });
-      return configChanged();
-    }
-  }
-  if (current.mode === "zone" || current.mode === "fcalias") {
-    const member = raw.match(
-      /^(no )?member (pwwn|fcid|fcalias|device-alias|interface) (\S+)$/,
-    );
-    if (member) {
-      const [, no, type, value] = member;
-      if (current.mode === "fcalias" && type !== "pwwn")
-        return fail("FC aliases support pwwn members in this lab.");
-      if (type === "pwwn" && !wwnPattern.test(value))
-        return fail("Invalid pWWN. Expected xx:xx:xx:xx:xx:xx:xx:xx.");
-      if (type === "fcid" && !/^0x[\da-f]{6}$/i.test(value))
-        return fail("Invalid FCID. Expected 0xXXXXXX.");
-      if (type === "interface" && !s.ports[value])
-        return fail("Interface does not exist.");
-      if (["fcalias", "device-alias"].includes(type) && !validName(value))
-        return fail("Invalid alias name.");
-      const z = (current.mode === "zone" ? s.zones : s.aliases)[current.key!];
-      const text = `${type} ${["pwwn", "fcid"].includes(type) ? value.toLowerCase() : value}`;
-      z.members = z.members.filter((m) => m !== text);
-      if (!no) z.members.push(text);
-      return configChanged();
-    }
-  }
-  if (current.mode === "zoneset") {
-    const m = raw.match(/^(no )?member (\S+)$/);
-    if (m) {
-      const zs = s.zoneSets[current.key!];
-      if (!s.zones[zoneKey(m[2], zs.vsan)] && !m[1])
-        return fail("Zone does not exist in this VSAN.");
-      zs.members = zs.members.filter((n) => n !== m[2]);
-      if (!m[1]) zs.members.push(m[2]);
       return configChanged();
     }
   }

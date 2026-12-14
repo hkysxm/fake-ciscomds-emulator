@@ -42,7 +42,7 @@ import {
   complete,
   SHOW_COMMANDS,
   CONFIG_COMMANDS,
-  PORT_COMMANDS,
+  REFERENCE_COMMANDS,
   SAN_COMMANDS,
 } from "./lib/catalog";
 
@@ -66,7 +66,7 @@ function initialEntry(s: SwitchState): Entry[] {
   return [
     {
       id: "banner",
-      output: `Cisco MDS ${s.model}\nNX-OS Software, Version 9.4(2)\n${s.model === "9710" ? "Multilayer Director" : "Multilayer Fabric Switch"} · 96 × 32G Fibre Channel`,
+      output: `Cisco MDS ${s.model}\nNX-OS Software, Version ${s.baseline.version}\n${s.model === "9710" ? "Multilayer Director" : "Multilayer Fabric Switch"} · ${Object.keys(s.ports).length} × 32G Fibre Channel`,
       banner: true,
     },
     {
@@ -93,7 +93,7 @@ function load(): Record<Model, Device> {
         candidate?.ports?.["fc1/1"] &&
         candidate.vsans &&
         candidate.activeZoneSets &&
-        candidate.saved &&
+        candidate.saved !== undefined &&
         Array.isArray(candidate.faults)
           ? migrateSwitch(candidate)
           : createSwitch(model);
@@ -427,8 +427,9 @@ export default function App() {
             ...new Set([
               ...SHOW_COMMANDS,
               ...CONFIG_COMMANDS,
-              ...PORT_COMMANDS,
+              ...REFERENCE_COMMANDS,
               ...SAN_COMMANDS,
+              ...commandGroups.flatMap((group) => group.commands),
             ]),
           ].filter((c) => c.toLowerCase().includes(search.toLowerCase())),
         },
@@ -506,7 +507,7 @@ export default function App() {
             <div className="section-label">
               <span>端口状态</span>
               <span className="port-count">
-                <b>{upPorts}</b> / 96 UP
+                <b>{upPorts}</b> / {Object.keys(state.ports).length} UP
               </span>
             </div>
             <div className="port-map" aria-label="光纤端口状态">

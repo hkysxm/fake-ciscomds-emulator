@@ -1,3 +1,4 @@
+import { zoneMode } from "./zoning";
 import type { SwitchState } from "./model";
 export const demoPorts = ["fc1/3", "fc1/4", "fc1/5", "fc1/6"];
 export function sanDemoCommands(state: SwitchState): string[] {
@@ -43,6 +44,7 @@ export function sanDemoCommands(state: SwitchState): string[] {
     "member SAN_DEMO",
     "exit",
     "zoneset activate name SAN_DEMO vsan 30",
+    ...(zoneMode(state, 30) === "enhanced" ? ["zone commit vsan 30"] : []),
     "end",
     `lab san host add DEMO_HOST ${wwns.slice(0, 2).join(",")}`,
     `lab san storage add DEMO_STORAGE ${wwns.slice(2).join(",")}`,

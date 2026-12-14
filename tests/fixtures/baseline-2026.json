@@ -1,0 +1,2100 @@
+[
+  {
+    "sheet": "MDS9710上线",
+    "model": "9710",
+    "commands": [
+      {
+        "cell": "A3",
+        "command": "install all kickstart m9700-sf4ek9-kickstart-mz.8.4.2d.bin system m9700-sf4ek9-mz.8.4.2d.bin"
+      },
+      {
+        "cell": "A4",
+        "command": "install all kickstart m9700-sf3ek9-kickstart-mz.8.4.2d.bin system m9700-sf3ek9-mz.8.4.2d.bin"
+      },
+      {
+        "cell": "A7",
+        "command": "switchname  switch_name"
+      },
+      {
+        "cell": "A9",
+        "command": "interface mgmt0"
+      },
+      {
+        "cell": "A10",
+        "command": "ip address 192.0.2.10 255.255.255.0"
+      },
+      {
+        "cell": "A12",
+        "command": "ip default-gateway 192.0.2.1"
+      },
+      {
+        "cell": "A14",
+        "command": "password strength-check"
+      },
+      {
+        "cell": "A15",
+        "command": "username admin password LabOnly!234 role network-admin"
+      },
+      {
+        "cell": "A17",
+        "command": "no hardware ejector enable"
+      },
+      {
+        "cell": "A18",
+        "command": "power redundancy-mode insrc-redundant"
+      },
+      {
+        "cell": "A20",
+        "command": "system default switchport shutdown"
+      },
+      {
+        "cell": "A21",
+        "command": "system default switchport trunk mode off"
+      },
+      {
+        "cell": "A22",
+        "command": "system default switchport mode F"
+      },
+      {
+        "cell": "A23",
+        "command": "system default zone mode enhanced"
+      },
+      {
+        "cell": "A24",
+        "command": "system default zone distribute full"
+      },
+      {
+        "cell": "A26",
+        "command": "system timeout no-credit-drop default logical-type edge"
+      },
+      {
+        "cell": "A27",
+        "command": "system timeout slowport-monitor default logical-type edge"
+      },
+      {
+        "cell": "A28",
+        "command": "system timeout slowport-monitor default logical-type core"
+      },
+      {
+        "cell": "A29",
+        "command": "system timeout congestion-drop default logical-type edge"
+      },
+      {
+        "cell": "A30",
+        "command": "system timeout congestion-drop default logical-type core"
+      },
+      {
+        "cell": "A32",
+        "command": "no feature telnet"
+      },
+      {
+        "cell": "A33",
+        "command": "no feature http-server"
+      },
+      {
+        "cell": "A34",
+        "command": "feature tacacs+"
+      },
+      {
+        "cell": "A35",
+        "command": "feature npiv"
+      },
+      {
+        "cell": "A36",
+        "command": "feature fcip"
+      },
+      {
+        "cell": "A38",
+        "command": "no ip domain-lookup"
+      },
+      {
+        "cell": "A39",
+        "command": "clock timezone CST 8 0"
+      },
+      {
+        "cell": "A41",
+        "command": "line console"
+      },
+      {
+        "cell": "A42",
+        "command": "exec-timeout 10"
+      },
+      {
+        "cell": "A43",
+        "command": "line vty"
+      },
+      {
+        "cell": "A44",
+        "command": "session-limit 10"
+      },
+      {
+        "cell": "A45",
+        "command": "exec-timeout 10"
+      },
+      {
+        "cell": "A48",
+        "command": "no ntp distribute"
+      },
+      {
+        "cell": "A49",
+        "command": "ntp server 192.0.2.11 prefer"
+      },
+      {
+        "cell": "A50",
+        "command": "ntp server 192.0.2.12"
+      },
+      {
+        "cell": "A51",
+        "command": "ntp commit"
+      },
+      {
+        "cell": "A54",
+        "command": "no port-monitor activate slowdrain"
+      },
+      {
+        "cell": "A55",
+        "command": "port-monitor check-interval 10"
+      },
+      {
+        "cell": "A57",
+        "command": "port-monitor name Monitor_TRUNK_PORT"
+      },
+      {
+        "cell": "A58",
+        "command": "logical-type core"
+      },
+      {
+        "cell": "A59",
+        "command": "counter link-loss poll-interval 60 delta rising-threshold 5 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A60",
+        "command": "counter sync-loss poll-interval 60 delta rising-threshold 20 event 4 falling-threshold 0 event 4 warning-threshold 5 portguard errordisable"
+      },
+      {
+        "cell": "A61",
+        "command": "no monitor counter signal-loss"
+      },
+      {
+        "cell": "A62",
+        "command": "counter invalid-words poll-interval 60 delta rising-threshold 20 event 4 falling-threshold 0 event 4 warning-threshold 10 portguard errordisable"
+      },
+      {
+        "cell": "A63",
+        "command": "counter invalid-crc poll-interval 60 delta rising-threshold 10 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A64",
+        "command": "no monitor counter state-change"
+      },
+      {
+        "cell": "A65",
+        "command": "no monitor counter tx-discards"
+      },
+      {
+        "cell": "A66",
+        "command": "counter lr-rx poll-interval 60 delta rising-threshold 5 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A67",
+        "command": "counter lr-tx poll-interval 60 delta rising-threshold 5 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A68",
+        "command": "counter timeout-discards poll-interval 60 delta rising-threshold 60 event 4 falling-threshold 0 event 4 warning-threshold 10 portguard errordisable"
+      },
+      {
+        "cell": "A69",
+        "command": "counter credit-loss-reco poll-interval 1 delta rising-threshold 1 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A70",
+        "command": "counter tx-credit-not-available poll-interval 1 delta rising-threshold 10 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A71",
+        "command": "no monitor counter rx-datarate"
+      },
+      {
+        "cell": "A72",
+        "command": "no monitor counter tx-datarate"
+      },
+      {
+        "cell": "A73",
+        "command": "no monitor counter tx-slowport-oper-delay"
+      },
+      {
+        "cell": "A74",
+        "command": "no monitor counter txwait"
+      },
+      {
+        "cell": "A75",
+        "command": "port-monitor activate Monitor_TRUNK_PORT"
+      },
+      {
+        "cell": "A77",
+        "command": "port-monitor name Monitor_ACCESS_PORT"
+      },
+      {
+        "cell": "A78",
+        "command": "logical-type edge"
+      },
+      {
+        "cell": "A79",
+        "command": "counter link-loss poll-interval 60 delta rising-threshold 5 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A80",
+        "command": "counter sync-loss poll-interval 60 delta rising-threshold 20 event 4 falling-threshold 0 event 4 warning-threshold 5 portguard errordisable"
+      },
+      {
+        "cell": "A81",
+        "command": "no monitor counter signal-loss"
+      },
+      {
+        "cell": "A82",
+        "command": "counter invalid-words poll-interval 60 delta rising-threshold 20 event 4 falling-threshold 0 event 4 warning-threshold 10 portguard errordisable"
+      },
+      {
+        "cell": "A83",
+        "command": "counter invalid-crc poll-interval 60 delta rising-threshold 10 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A84",
+        "command": "no monitor counter state-change"
+      },
+      {
+        "cell": "A85",
+        "command": "no monitor counter tx-discards"
+      },
+      {
+        "cell": "A86",
+        "command": "counter lr-rx poll-interval 60 delta rising-threshold 5 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A87",
+        "command": "counter lr-tx poll-interval 60 delta rising-threshold 5 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A88",
+        "command": "counter timeout-discards poll-interval 60 delta rising-threshold 60 event 4 falling-threshold 0 event 4 warning-threshold 10 portguard errordisable"
+      },
+      {
+        "cell": "A89",
+        "command": "counter credit-loss-reco poll-interval 1 delta rising-threshold 1 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A90",
+        "command": "counter tx-credit-not-available poll-interval 1 delta rising-threshold 10 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A91",
+        "command": "no monitor counter rx-datarate"
+      },
+      {
+        "cell": "A92",
+        "command": "no monitor counter tx-datarate"
+      },
+      {
+        "cell": "A93",
+        "command": "no monitor counter tx-slowport-oper-delay"
+      },
+      {
+        "cell": "A94",
+        "command": "no monitor counter txwait"
+      },
+      {
+        "cell": "A95",
+        "command": "port-monitor activate Monitor_ACCESS_PORT"
+      },
+      {
+        "cell": "A98",
+        "command": "vsan database"
+      },
+      {
+        "cell": "A99",
+        "command": "vsan 1 name \"VSAN_For_Not_Used_Interfaces\""
+      },
+      {
+        "cell": "A100",
+        "command": "vsan 110 name \"4F_LAB\""
+      },
+      {
+        "cell": "A101",
+        "command": "vsan 130 name \"TEST\""
+      },
+      {
+        "cell": "A102",
+        "command": "vsan 110 interface fc1/1-44,fc2/1-44"
+      },
+      {
+        "cell": "A103",
+        "command": "vsan 130 interface fc3/1-44,fc4/1-44"
+      },
+      {
+        "cell": "A106",
+        "command": "fcdomain priority 100 vsan 110"
+      },
+      {
+        "cell": "A107",
+        "command": "fcdomain domain 42 static vsan 110"
+      },
+      {
+        "cell": "A108",
+        "command": "fcdomain priority 100 vsan 130"
+      },
+      {
+        "cell": "A109",
+        "command": "fcdomain domain 42 static vsan 130"
+      },
+      {
+        "cell": "A110",
+        "command": "zone mode enhanced vsan 110"
+      },
+      {
+        "cell": "A111",
+        "command": "zone mode enhanced vsan 130"
+      },
+      {
+        "cell": "A112",
+        "command": "zoneset overwrite-control vsan 110"
+      },
+      {
+        "cell": "A113",
+        "command": "zoneset overwrite-control vsan 130"
+      },
+      {
+        "cell": "A114",
+        "command": "fcdomain restart vsan 110"
+      },
+      {
+        "cell": "A115",
+        "command": "fcdomain restart vsan 130"
+      },
+      {
+        "cell": "A118",
+        "command": "interface fc1/45"
+      },
+      {
+        "cell": "A119",
+        "command": "switchport description xxxx"
+      },
+      {
+        "cell": "A120",
+        "command": "no shutdown"
+      },
+      {
+        "cell": "A123",
+        "command": "interface port-channel 10"
+      },
+      {
+        "cell": "A124",
+        "command": "channel mode active"
+      },
+      {
+        "cell": "A125",
+        "command": "switchport mode E"
+      },
+      {
+        "cell": "A126",
+        "command": "switchport trunk mode on"
+      },
+      {
+        "cell": "A127",
+        "command": "switchport trunk allowed vsan 110-130"
+      },
+      {
+        "cell": "A128",
+        "command": "switchport trunk allowed vsan add 140"
+      },
+      {
+        "cell": "A129",
+        "command": "switchport description To-switchname"
+      },
+      {
+        "cell": "A130",
+        "command": "switchport speed 32000"
+      },
+      {
+        "cell": "A131",
+        "command": "switchport rate-mode dedicated"
+      },
+      {
+        "cell": "A133",
+        "command": "interface fc1/45"
+      },
+      {
+        "cell": "A134",
+        "command": "channel-group 10 force"
+      },
+      {
+        "cell": "A135",
+        "command": "no shutdown"
+      },
+      {
+        "cell": "A137",
+        "command": "interface fc1/45   ;  switchport description To_LAB-9710-CORE-A_fc1/45"
+      },
+      {
+        "cell": "A138",
+        "command": "interface fc1/46   ;  switchport description To_LAB-9710-CORE-A_fc1/46"
+      },
+      {
+        "cell": "A142",
+        "command": "config t"
+      },
+      {
+        "cell": "A143",
+        "command": "logging timestamp milliseconds"
+      },
+      {
+        "cell": "A144",
+        "command": "logging monitor"
+      },
+      {
+        "cell": "A145",
+        "command": "no logging console"
+      },
+      {
+        "cell": "A147",
+        "command": "logging server 192.0.2.17"
+      },
+      {
+        "cell": "A148",
+        "command": "logging server 192.0.2.70"
+      },
+      {
+        "cell": "A149",
+        "command": "logging server 192.0.2.13 port 3502"
+      },
+      {
+        "cell": "A152",
+        "command": "tacacs-server key 7 \"lab-example-key\""
+      },
+      {
+        "cell": "A153",
+        "command": "tacacs-server host 192.0.2.38"
+      },
+      {
+        "cell": "A154",
+        "command": "aaa group server tacacs+ LabTacacs"
+      },
+      {
+        "cell": "A155",
+        "command": "server 192.0.2.38"
+      },
+      {
+        "cell": "A156",
+        "command": "aaa group server radius radius"
+      },
+      {
+        "cell": "A157",
+        "command": "exit"
+      },
+      {
+        "cell": "A159",
+        "command": "aaa authentication login default group LabTacacs local"
+      },
+      {
+        "cell": "A160",
+        "command": "aaa authorization config-commands default group LabTacacs local"
+      },
+      {
+        "cell": "A161",
+        "command": "aaa authorization commands default group LabTacacs local"
+      },
+      {
+        "cell": "A162",
+        "command": "aaa accounting default group LabTacacs"
+      },
+      {
+        "cell": "A163",
+        "command": "aaa authentication login console local"
+      },
+      {
+        "cell": "A166",
+        "command": "snmp-server community lab-example group network-operator"
+      },
+      {
+        "cell": "A169",
+        "command": "logging level eem_policy_dir 4"
+      },
+      {
+        "cell": "A170",
+        "command": "event manager applet LAB_ALERT"
+      },
+      {
+        "cell": "A171",
+        "command": "action 1.0 syslog priority warnings msg \"This is an alert test for LAB_ALERT \""
+      }
+    ]
+  },
+  {
+    "sheet": "MDS9396T上线",
+    "model": "9396",
+    "commands": [
+      {
+        "cell": "A3",
+        "command": "install all kickstart m9300-s2ek9-kickstart-mz.8.4.2d.bin system m9300-s2ek9-mz.8.4.2d.bin"
+      },
+      {
+        "cell": "A6",
+        "command": "switchname  switch_name"
+      },
+      {
+        "cell": "A8",
+        "command": "interface mgmt0"
+      },
+      {
+        "cell": "A9",
+        "command": "ip address 192.0.2.10 255.255.255.0"
+      },
+      {
+        "cell": "A11",
+        "command": "ip default-gateway 192.0.2.1"
+      },
+      {
+        "cell": "A13",
+        "command": "password strength-check"
+      },
+      {
+        "cell": "A14",
+        "command": "username admin password LabOnly!234 role network-admin"
+      },
+      {
+        "cell": "A16",
+        "command": "system default switchport shutdown"
+      },
+      {
+        "cell": "A17",
+        "command": "system default switchport trunk mode off"
+      },
+      {
+        "cell": "A18",
+        "command": "system default switchport mode F"
+      },
+      {
+        "cell": "A19",
+        "command": "system default zone mode enhanced"
+      },
+      {
+        "cell": "A20",
+        "command": "system default zone distribute full"
+      },
+      {
+        "cell": "A23",
+        "command": "system timeout no-credit-drop default logical-type edge"
+      },
+      {
+        "cell": "A24",
+        "command": "system timeout slowport-monitor default logical-type edge"
+      },
+      {
+        "cell": "A25",
+        "command": "system timeout slowport-monitor default logical-type core"
+      },
+      {
+        "cell": "A26",
+        "command": "system timeout congestion-drop default logical-type edge"
+      },
+      {
+        "cell": "A27",
+        "command": "system timeout congestion-drop default logical-type core"
+      },
+      {
+        "cell": "A29",
+        "command": "no feature telnet"
+      },
+      {
+        "cell": "A30",
+        "command": "no feature http-server"
+      },
+      {
+        "cell": "A31",
+        "command": "feature tacacs+"
+      },
+      {
+        "cell": "A32",
+        "command": "feature npiv"
+      },
+      {
+        "cell": "A34",
+        "command": "no ip domain-lookup"
+      },
+      {
+        "cell": "A35",
+        "command": "clock timezone CST 8 0"
+      },
+      {
+        "cell": "A37",
+        "command": "line console"
+      },
+      {
+        "cell": "A38",
+        "command": "exec-timeout 10"
+      },
+      {
+        "cell": "A39",
+        "command": "line vty"
+      },
+      {
+        "cell": "A40",
+        "command": "session-limit 10"
+      },
+      {
+        "cell": "A41",
+        "command": "exec-timeout 10"
+      },
+      {
+        "cell": "A44",
+        "command": "no ntp distribute"
+      },
+      {
+        "cell": "A45",
+        "command": "ntp server 192.0.2.11 prefer"
+      },
+      {
+        "cell": "A46",
+        "command": "ntp server 192.0.2.12"
+      },
+      {
+        "cell": "A47",
+        "command": "ntp commit"
+      },
+      {
+        "cell": "A50",
+        "command": "no port-monitor activate slowdrain"
+      },
+      {
+        "cell": "A51",
+        "command": "port-monitor check-interval 10"
+      },
+      {
+        "cell": "A53",
+        "command": "port-monitor name Monitor_TRUNK_PORT"
+      },
+      {
+        "cell": "A54",
+        "command": "logical-type core"
+      },
+      {
+        "cell": "A55",
+        "command": "counter link-loss poll-interval 60 delta rising-threshold 5 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A56",
+        "command": "counter sync-loss poll-interval 60 delta rising-threshold 20 event 4 falling-threshold 0 event 4 warning-threshold 5 portguard errordisable"
+      },
+      {
+        "cell": "A57",
+        "command": "no monitor counter signal-loss"
+      },
+      {
+        "cell": "A58",
+        "command": "counter invalid-words poll-interval 60 delta rising-threshold 20 event 4 falling-threshold 0 event 4 warning-threshold 10 portguard errordisable"
+      },
+      {
+        "cell": "A59",
+        "command": "counter invalid-crc poll-interval 60 delta rising-threshold 10 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A60",
+        "command": "no monitor counter state-change"
+      },
+      {
+        "cell": "A61",
+        "command": "no monitor counter tx-discards"
+      },
+      {
+        "cell": "A62",
+        "command": "counter lr-rx poll-interval 60 delta rising-threshold 5 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A63",
+        "command": "counter lr-tx poll-interval 60 delta rising-threshold 5 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A64",
+        "command": "counter timeout-discards poll-interval 60 delta rising-threshold 60 event 4 falling-threshold 0 event 4 warning-threshold 10 portguard errordisable"
+      },
+      {
+        "cell": "A65",
+        "command": "counter credit-loss-reco poll-interval 1 delta rising-threshold 1 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A66",
+        "command": "counter tx-credit-not-available poll-interval 1 delta rising-threshold 10 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A67",
+        "command": "no monitor counter rx-datarate"
+      },
+      {
+        "cell": "A68",
+        "command": "no monitor counter tx-datarate"
+      },
+      {
+        "cell": "A69",
+        "command": "no monitor counter tx-slowport-oper-delay"
+      },
+      {
+        "cell": "A70",
+        "command": "no monitor counter txwait"
+      },
+      {
+        "cell": "A71",
+        "command": "port-monitor activate Monitor_TRUNK_PORT"
+      },
+      {
+        "cell": "A73",
+        "command": "port-monitor name Monitor_ACCESS_PORT"
+      },
+      {
+        "cell": "A74",
+        "command": "logical-type edge"
+      },
+      {
+        "cell": "A75",
+        "command": "counter link-loss poll-interval 60 delta rising-threshold 5 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A76",
+        "command": "counter sync-loss poll-interval 60 delta rising-threshold 20 event 4 falling-threshold 0 event 4 warning-threshold 5 portguard errordisable"
+      },
+      {
+        "cell": "A77",
+        "command": "no monitor counter signal-loss"
+      },
+      {
+        "cell": "A78",
+        "command": "counter invalid-words poll-interval 60 delta rising-threshold 20 event 4 falling-threshold 0 event 4 warning-threshold 10 portguard errordisable"
+      },
+      {
+        "cell": "A79",
+        "command": "counter invalid-crc poll-interval 60 delta rising-threshold 10 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A80",
+        "command": "no monitor counter state-change"
+      },
+      {
+        "cell": "A81",
+        "command": "no monitor counter tx-discards"
+      },
+      {
+        "cell": "A82",
+        "command": "counter lr-rx poll-interval 60 delta rising-threshold 5 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A83",
+        "command": "counter lr-tx poll-interval 60 delta rising-threshold 5 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A84",
+        "command": "counter timeout-discards poll-interval 60 delta rising-threshold 60 event 4 falling-threshold 0 event 4 warning-threshold 10 portguard errordisable"
+      },
+      {
+        "cell": "A85",
+        "command": "counter credit-loss-reco poll-interval 1 delta rising-threshold 1 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A86",
+        "command": "counter tx-credit-not-available poll-interval 1 delta rising-threshold 10 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A87",
+        "command": "no monitor counter rx-datarate"
+      },
+      {
+        "cell": "A88",
+        "command": "no monitor counter tx-datarate"
+      },
+      {
+        "cell": "A89",
+        "command": "no monitor counter tx-slowport-oper-delay"
+      },
+      {
+        "cell": "A90",
+        "command": "no monitor counter txwait"
+      },
+      {
+        "cell": "A91",
+        "command": "port-monitor activate Monitor_ACCESS_PORT"
+      },
+      {
+        "cell": "A94",
+        "command": "vsan database"
+      },
+      {
+        "cell": "A95",
+        "command": "vsan 1 name \"VSAN_For_Not_Used_Interfaces\""
+      },
+      {
+        "cell": "A96",
+        "command": "vsan 110 name \"4F_LAB\""
+      },
+      {
+        "cell": "A97",
+        "command": "vsan 130 name \"TEST\""
+      },
+      {
+        "cell": "A98",
+        "command": "vsan 110 interface fc1/1-44,fc1/49-92"
+      },
+      {
+        "cell": "A101",
+        "command": "fcdomain priority 100 vsan 110"
+      },
+      {
+        "cell": "A102",
+        "command": "fcdomain domain 42 static vsan 110"
+      },
+      {
+        "cell": "A103",
+        "command": "fcdomain priority 100 vsan 130"
+      },
+      {
+        "cell": "A104",
+        "command": "fcdomain domain 42 static vsan 130"
+      },
+      {
+        "cell": "A105",
+        "command": "zone mode enhanced vsan 110"
+      },
+      {
+        "cell": "A106",
+        "command": "zone mode enhanced vsan 130"
+      },
+      {
+        "cell": "A107",
+        "command": "zoneset overwrite-control vsan 110"
+      },
+      {
+        "cell": "A108",
+        "command": "zoneset overwrite-control vsan 130"
+      },
+      {
+        "cell": "A109",
+        "command": "fcdomain restart vsan 110"
+      },
+      {
+        "cell": "A110",
+        "command": "fcdomain restart vsan 130"
+      },
+      {
+        "cell": "A113",
+        "command": "interface fc1/45"
+      },
+      {
+        "cell": "A114",
+        "command": "switchport description xxxx"
+      },
+      {
+        "cell": "A115",
+        "command": "no shutdown"
+      },
+      {
+        "cell": "A118",
+        "command": "interface port-channel 10"
+      },
+      {
+        "cell": "A119",
+        "command": "channel mode active"
+      },
+      {
+        "cell": "A120",
+        "command": "switchport mode E"
+      },
+      {
+        "cell": "A121",
+        "command": "switchport trunk mode on"
+      },
+      {
+        "cell": "A122",
+        "command": "switchport trunk allowed vsan 110-130"
+      },
+      {
+        "cell": "A123",
+        "command": "switchport trunk allowed vsan add 140"
+      },
+      {
+        "cell": "A124",
+        "command": "switchport description To-switchname"
+      },
+      {
+        "cell": "A125",
+        "command": "switchport speed 32000"
+      },
+      {
+        "cell": "A126",
+        "command": "switchport rate-mode dedicated"
+      },
+      {
+        "cell": "A128",
+        "command": "interface fc1/45"
+      },
+      {
+        "cell": "A129",
+        "command": "channel-group 10 force"
+      },
+      {
+        "cell": "A130",
+        "command": "no shutdown"
+      },
+      {
+        "cell": "A132",
+        "command": "interface fc1/45   ;  switchport description To_LAB-9710-CORE-A_fc1/45"
+      },
+      {
+        "cell": "A133",
+        "command": "interface fc1/46   ;  switchport description To_LAB-9710-CORE-A_fc1/46"
+      },
+      {
+        "cell": "A137",
+        "command": "config t"
+      },
+      {
+        "cell": "A138",
+        "command": "logging timestamp milliseconds"
+      },
+      {
+        "cell": "A139",
+        "command": "logging monitor"
+      },
+      {
+        "cell": "A140",
+        "command": "no logging console"
+      },
+      {
+        "cell": "A142",
+        "command": "logging server 192.0.2.17"
+      },
+      {
+        "cell": "A143",
+        "command": "logging server 192.0.2.70"
+      },
+      {
+        "cell": "A144",
+        "command": "logging server 192.0.2.13 port 3502"
+      },
+      {
+        "cell": "A147",
+        "command": "tacacs-server key 7 \"lab-example-key\""
+      },
+      {
+        "cell": "A148",
+        "command": "tacacs-server host 192.0.2.38"
+      },
+      {
+        "cell": "A149",
+        "command": "aaa group server tacacs+ LabTacacs"
+      },
+      {
+        "cell": "A150",
+        "command": "server 192.0.2.38"
+      },
+      {
+        "cell": "A151",
+        "command": "aaa group server radius radius"
+      },
+      {
+        "cell": "A152",
+        "command": "exit"
+      },
+      {
+        "cell": "A154",
+        "command": "aaa authentication login default group LabTacacs local"
+      },
+      {
+        "cell": "A155",
+        "command": "aaa authorization config-commands default group LabTacacs local"
+      },
+      {
+        "cell": "A156",
+        "command": "aaa authorization commands default group LabTacacs local"
+      },
+      {
+        "cell": "A157",
+        "command": "aaa accounting default group LabTacacs"
+      },
+      {
+        "cell": "A158",
+        "command": "aaa authentication login console local"
+      },
+      {
+        "cell": "A161",
+        "command": "snmp-server community lab-example group network-operator"
+      },
+      {
+        "cell": "A164",
+        "command": "logging level eem_policy_dir 4"
+      },
+      {
+        "cell": "A165",
+        "command": "event manager applet LAB_ALERT"
+      },
+      {
+        "cell": "A166",
+        "command": "action 1.0 syslog priority warnings msg \"This is an alert test for LAB_ALERT \""
+      }
+    ]
+  },
+  {
+    "sheet": "MDS9396S上线",
+    "model": "9396",
+    "commands": [
+      {
+        "cell": "A3",
+        "command": "install all kickstart m9300-s1ek9-kickstart-mz.8.4.2d.bin system m9300-s1ek9-mz.8.4.2d.bin"
+      },
+      {
+        "cell": "A6",
+        "command": "switchname  switch_name"
+      },
+      {
+        "cell": "A8",
+        "command": "interface mgmt0"
+      },
+      {
+        "cell": "A9",
+        "command": "ip address 192.0.2.10 255.255.255.0"
+      },
+      {
+        "cell": "A11",
+        "command": "ip default-gateway 192.0.2.1"
+      },
+      {
+        "cell": "A13",
+        "command": "password strength-check"
+      },
+      {
+        "cell": "A14",
+        "command": "username admin password LabOnly!234 role network-admin"
+      },
+      {
+        "cell": "A16",
+        "command": "system default switchport shutdown"
+      },
+      {
+        "cell": "A17",
+        "command": "system default switchport trunk mode off"
+      },
+      {
+        "cell": "A18",
+        "command": "system default switchport mode F"
+      },
+      {
+        "cell": "A19",
+        "command": "system default zone mode enhanced"
+      },
+      {
+        "cell": "A20",
+        "command": "system default zone distribute full"
+      },
+      {
+        "cell": "A22",
+        "command": "system timeout no-credit-drop default logical-type edge"
+      },
+      {
+        "cell": "A23",
+        "command": "system timeout slowport-monitor default logical-type edge"
+      },
+      {
+        "cell": "A24",
+        "command": "system timeout slowport-monitor default logical-type core"
+      },
+      {
+        "cell": "A25",
+        "command": "system timeout congestion-drop default logical-type edge"
+      },
+      {
+        "cell": "A26",
+        "command": "system timeout congestion-drop default logical-type core"
+      },
+      {
+        "cell": "A28",
+        "command": "no feature telnet"
+      },
+      {
+        "cell": "A29",
+        "command": "no feature http-server"
+      },
+      {
+        "cell": "A30",
+        "command": "feature tacacs+"
+      },
+      {
+        "cell": "A31",
+        "command": "feature npiv"
+      },
+      {
+        "cell": "A33",
+        "command": "no ip domain-lookup"
+      },
+      {
+        "cell": "A34",
+        "command": "clock timezone CST 8 0"
+      },
+      {
+        "cell": "A36",
+        "command": "line console"
+      },
+      {
+        "cell": "A37",
+        "command": "exec-timeout 10"
+      },
+      {
+        "cell": "A38",
+        "command": "line vty"
+      },
+      {
+        "cell": "A39",
+        "command": "session-limit 10"
+      },
+      {
+        "cell": "A40",
+        "command": "exec-timeout 10"
+      },
+      {
+        "cell": "A43",
+        "command": "no ntp distribute"
+      },
+      {
+        "cell": "A44",
+        "command": "ntp server 192.0.2.11 prefer"
+      },
+      {
+        "cell": "A45",
+        "command": "ntp server 192.0.2.12"
+      },
+      {
+        "cell": "A46",
+        "command": "ntp commit"
+      },
+      {
+        "cell": "A49",
+        "command": "no port-monitor activate slowdrain"
+      },
+      {
+        "cell": "A51",
+        "command": "port-monitor name Monitor_TRUNK_PORT"
+      },
+      {
+        "cell": "A52",
+        "command": "logical-type core"
+      },
+      {
+        "cell": "A53",
+        "command": "counter link-loss poll-interval 60 delta rising-threshold 5 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A54",
+        "command": "counter sync-loss poll-interval 60 delta rising-threshold 20 event 4 falling-threshold 0 event 4 warning-threshold 5 portguard errordisable"
+      },
+      {
+        "cell": "A55",
+        "command": "no monitor counter signal-loss"
+      },
+      {
+        "cell": "A56",
+        "command": "counter invalid-words poll-interval 60 delta rising-threshold 20 event 4 falling-threshold 0 event 4 warning-threshold 10 portguard errordisable"
+      },
+      {
+        "cell": "A57",
+        "command": "counter invalid-crc poll-interval 60 delta rising-threshold 10 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A58",
+        "command": "no monitor counter state-change"
+      },
+      {
+        "cell": "A59",
+        "command": "no monitor counter tx-discards"
+      },
+      {
+        "cell": "A60",
+        "command": "counter lr-rx poll-interval 60 delta rising-threshold 5 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A61",
+        "command": "counter lr-tx poll-interval 60 delta rising-threshold 5 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A62",
+        "command": "counter timeout-discards poll-interval 60 delta rising-threshold 60 event 4 falling-threshold 0 event 4 warning-threshold 10 portguard errordisable"
+      },
+      {
+        "cell": "A63",
+        "command": "counter credit-loss-reco poll-interval 1 delta rising-threshold 1 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A64",
+        "command": "counter tx-credit-not-available poll-interval 1 delta rising-threshold 10 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A65",
+        "command": "no monitor counter rx-datarate"
+      },
+      {
+        "cell": "A66",
+        "command": "no monitor counter tx-datarate"
+      },
+      {
+        "cell": "A67",
+        "command": "no monitor counter tx-slowport-oper-delay"
+      },
+      {
+        "cell": "A68",
+        "command": "no monitor counter txwait"
+      },
+      {
+        "cell": "A69",
+        "command": "port-monitor activate Monitor_TRUNK_PORT"
+      },
+      {
+        "cell": "A71",
+        "command": "port-monitor name Monitor_ACCESS_PORT"
+      },
+      {
+        "cell": "A72",
+        "command": "logical-type edge"
+      },
+      {
+        "cell": "A73",
+        "command": "counter link-loss poll-interval 60 delta rising-threshold 5 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A74",
+        "command": "counter sync-loss poll-interval 60 delta rising-threshold 20 event 4 falling-threshold 0 event 4 warning-threshold 5 portguard errordisable"
+      },
+      {
+        "cell": "A75",
+        "command": "no monitor counter signal-loss"
+      },
+      {
+        "cell": "A76",
+        "command": "counter invalid-words poll-interval 60 delta rising-threshold 20 event 4 falling-threshold 0 event 4 warning-threshold 10 portguard errordisable"
+      },
+      {
+        "cell": "A77",
+        "command": "counter invalid-crc poll-interval 60 delta rising-threshold 10 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A78",
+        "command": "no monitor counter state-change"
+      },
+      {
+        "cell": "A79",
+        "command": "no monitor counter tx-discards"
+      },
+      {
+        "cell": "A80",
+        "command": "counter lr-rx poll-interval 60 delta rising-threshold 5 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A81",
+        "command": "counter lr-tx poll-interval 60 delta rising-threshold 5 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A82",
+        "command": "counter timeout-discards poll-interval 60 delta rising-threshold 60 event 4 falling-threshold 0 event 4 warning-threshold 10 portguard errordisable"
+      },
+      {
+        "cell": "A83",
+        "command": "counter credit-loss-reco poll-interval 1 delta rising-threshold 1 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A84",
+        "command": "counter tx-credit-not-available poll-interval 1 delta rising-threshold 10 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A85",
+        "command": "no monitor counter rx-datarate"
+      },
+      {
+        "cell": "A86",
+        "command": "no monitor counter tx-datarate"
+      },
+      {
+        "cell": "A87",
+        "command": "no monitor counter tx-slowport-oper-delay"
+      },
+      {
+        "cell": "A88",
+        "command": "no monitor counter txwait"
+      },
+      {
+        "cell": "A89",
+        "command": "port-monitor activate Monitor_ACCESS_PORT"
+      },
+      {
+        "cell": "A92",
+        "command": "vsan database"
+      },
+      {
+        "cell": "A93",
+        "command": "vsan 1 name \"VSAN_For_Not_Used_Interfaces\""
+      },
+      {
+        "cell": "A94",
+        "command": "vsan 110 name \"4F_LAB\""
+      },
+      {
+        "cell": "A95",
+        "command": "vsan 130 name \"TEST\""
+      },
+      {
+        "cell": "A96",
+        "command": "vsan 110 interface fc1/1-44,fc1/49-92"
+      },
+      {
+        "cell": "A99",
+        "command": "fcdomain priority 100 vsan 110"
+      },
+      {
+        "cell": "A100",
+        "command": "fcdomain domain 42 static vsan 110"
+      },
+      {
+        "cell": "A101",
+        "command": "fcdomain priority 100 vsan 130"
+      },
+      {
+        "cell": "A102",
+        "command": "fcdomain domain 42 static vsan 130"
+      },
+      {
+        "cell": "A103",
+        "command": "zone mode enhanced vsan 110"
+      },
+      {
+        "cell": "A104",
+        "command": "zone mode enhanced vsan 130"
+      },
+      {
+        "cell": "A105",
+        "command": "zoneset overwrite-control vsan 110"
+      },
+      {
+        "cell": "A106",
+        "command": "zoneset overwrite-control vsan 130"
+      },
+      {
+        "cell": "A107",
+        "command": "fcdomain restart vsan 110"
+      },
+      {
+        "cell": "A108",
+        "command": "fcdomain restart vsan 130"
+      },
+      {
+        "cell": "A111",
+        "command": "interface fc1/45"
+      },
+      {
+        "cell": "A112",
+        "command": "switchport description xxxx"
+      },
+      {
+        "cell": "A113",
+        "command": "no shutdown"
+      },
+      {
+        "cell": "A116",
+        "command": "interface port-channel 10"
+      },
+      {
+        "cell": "A117",
+        "command": "channel mode active"
+      },
+      {
+        "cell": "A118",
+        "command": "switchport mode E"
+      },
+      {
+        "cell": "A119",
+        "command": "switchport trunk mode on"
+      },
+      {
+        "cell": "A120",
+        "command": "switchport trunk allowed vsan 110-130"
+      },
+      {
+        "cell": "A121",
+        "command": "switchport trunk allowed vsan add 140"
+      },
+      {
+        "cell": "A122",
+        "command": "switchport description To-switchname"
+      },
+      {
+        "cell": "A123",
+        "command": "switchport speed 16000"
+      },
+      {
+        "cell": "A124",
+        "command": "switchport rate-mode dedicated"
+      },
+      {
+        "cell": "A126",
+        "command": "interface fc1/45"
+      },
+      {
+        "cell": "A127",
+        "command": "channel-group 10 force"
+      },
+      {
+        "cell": "A128",
+        "command": "no shutdown"
+      },
+      {
+        "cell": "A130",
+        "command": "interface fc1/45   ;  switchport description To_LAB-9710-CORE-A_fc1/45"
+      },
+      {
+        "cell": "A131",
+        "command": "interface fc1/46   ;  switchport description To_LAB-9710-CORE-A_fc1/46"
+      },
+      {
+        "cell": "A135",
+        "command": "config t"
+      },
+      {
+        "cell": "A136",
+        "command": "logging timestamp milliseconds"
+      },
+      {
+        "cell": "A137",
+        "command": "logging monitor"
+      },
+      {
+        "cell": "A138",
+        "command": "no logging console"
+      },
+      {
+        "cell": "A140",
+        "command": "logging server 192.0.2.17"
+      },
+      {
+        "cell": "A141",
+        "command": "logging server 192.0.2.70"
+      },
+      {
+        "cell": "A142",
+        "command": "logging server 192.0.2.13 port 3502"
+      },
+      {
+        "cell": "A145",
+        "command": "tacacs-server key 7 \"lab-example-key\""
+      },
+      {
+        "cell": "A146",
+        "command": "tacacs-server host 192.0.2.38"
+      },
+      {
+        "cell": "A147",
+        "command": "aaa group server tacacs+ LabTacacs"
+      },
+      {
+        "cell": "A148",
+        "command": "server 192.0.2.38"
+      },
+      {
+        "cell": "A149",
+        "command": "aaa group server radius radius"
+      },
+      {
+        "cell": "A150",
+        "command": "exit"
+      },
+      {
+        "cell": "A152",
+        "command": "aaa authentication login default group LabTacacs local"
+      },
+      {
+        "cell": "A153",
+        "command": "aaa authorization config-commands default group LabTacacs local"
+      },
+      {
+        "cell": "A154",
+        "command": "aaa authorization commands default group LabTacacs local"
+      },
+      {
+        "cell": "A155",
+        "command": "aaa accounting default group LabTacacs"
+      },
+      {
+        "cell": "A156",
+        "command": "aaa authentication login console local"
+      },
+      {
+        "cell": "A159",
+        "command": "snmp-server community lab-example group network-operator"
+      },
+      {
+        "cell": "A162",
+        "command": "logging level eem_policy_dir 4"
+      },
+      {
+        "cell": "A163",
+        "command": "event manager applet LAB_ALERT"
+      },
+      {
+        "cell": "A164",
+        "command": "action 1.0 syslog priority warnings msg \"This is an alert test for LAB_ALERT \""
+      }
+    ]
+  },
+  {
+    "sheet": "MDS9148S上线",
+    "model": "9396",
+    "commands": [
+      {
+        "cell": "A3",
+        "command": "install all kickstart m9100-s5ek9-kickstart-mz.8.4.2d.bin system m9100-s5ek9-mz.8.4.2d.bin"
+      },
+      {
+        "cell": "A6",
+        "command": "switchname  switch_name"
+      },
+      {
+        "cell": "A8",
+        "command": "interface mgmt0"
+      },
+      {
+        "cell": "A9",
+        "command": "ip address 192.0.2.10 255.255.255.0"
+      },
+      {
+        "cell": "A11",
+        "command": "ip default-gateway 192.0.2.1"
+      },
+      {
+        "cell": "A13",
+        "command": "password strength-check"
+      },
+      {
+        "cell": "A14",
+        "command": "username admin password LabOnly!234 role network-admin"
+      },
+      {
+        "cell": "A16",
+        "command": "system default switchport shutdown"
+      },
+      {
+        "cell": "A17",
+        "command": "system default switchport trunk mode off"
+      },
+      {
+        "cell": "A18",
+        "command": "system default switchport mode F"
+      },
+      {
+        "cell": "A19",
+        "command": "system default zone mode enhanced"
+      },
+      {
+        "cell": "A20",
+        "command": "system default zone distribute full"
+      },
+      {
+        "cell": "A22",
+        "command": "system timeout no-credit-drop default logical-type edge"
+      },
+      {
+        "cell": "A23",
+        "command": "system timeout slowport-monitor default logical-type edge"
+      },
+      {
+        "cell": "A24",
+        "command": "system timeout slowport-monitor default logical-type core"
+      },
+      {
+        "cell": "A25",
+        "command": "system timeout congestion-drop default logical-type edge"
+      },
+      {
+        "cell": "A26",
+        "command": "system timeout congestion-drop default logical-type core"
+      },
+      {
+        "cell": "A28",
+        "command": "no feature telnet"
+      },
+      {
+        "cell": "A29",
+        "command": "no feature http-server"
+      },
+      {
+        "cell": "A30",
+        "command": "feature tacacs+"
+      },
+      {
+        "cell": "A31",
+        "command": "feature npiv"
+      },
+      {
+        "cell": "A33",
+        "command": "no ip domain-lookup"
+      },
+      {
+        "cell": "A34",
+        "command": "clock timezone CST 8 0"
+      },
+      {
+        "cell": "A36",
+        "command": "line console"
+      },
+      {
+        "cell": "A37",
+        "command": "exec-timeout 10"
+      },
+      {
+        "cell": "A38",
+        "command": "line vty"
+      },
+      {
+        "cell": "A39",
+        "command": "session-limit 10"
+      },
+      {
+        "cell": "A40",
+        "command": "exec-timeout 10"
+      },
+      {
+        "cell": "A43",
+        "command": "no ntp distribute"
+      },
+      {
+        "cell": "A44",
+        "command": "ntp server 192.0.2.11 prefer"
+      },
+      {
+        "cell": "A45",
+        "command": "ntp server 192.0.2.12"
+      },
+      {
+        "cell": "A46",
+        "command": "ntp commit"
+      },
+      {
+        "cell": "A49",
+        "command": "no port-monitor activate slowdrain"
+      },
+      {
+        "cell": "A51",
+        "command": "port-monitor name Monitor_TRUNK_PORT"
+      },
+      {
+        "cell": "A52",
+        "command": "logical-type core"
+      },
+      {
+        "cell": "A53",
+        "command": "counter link-loss poll-interval 60 delta rising-threshold 5 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A54",
+        "command": "counter sync-loss poll-interval 60 delta rising-threshold 20 event 4 falling-threshold 0 event 4 warning-threshold 5 portguard errordisable"
+      },
+      {
+        "cell": "A55",
+        "command": "no monitor counter signal-loss"
+      },
+      {
+        "cell": "A56",
+        "command": "counter invalid-words poll-interval 60 delta rising-threshold 20 event 4 falling-threshold 0 event 4 warning-threshold 10 portguard errordisable"
+      },
+      {
+        "cell": "A57",
+        "command": "counter invalid-crc poll-interval 60 delta rising-threshold 10 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A58",
+        "command": "no monitor counter state-change"
+      },
+      {
+        "cell": "A59",
+        "command": "no monitor counter tx-discards"
+      },
+      {
+        "cell": "A60",
+        "command": "counter lr-rx poll-interval 60 delta rising-threshold 5 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A61",
+        "command": "counter lr-tx poll-interval 60 delta rising-threshold 5 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A62",
+        "command": "counter timeout-discards poll-interval 60 delta rising-threshold 60 event 4 falling-threshold 0 event 4 warning-threshold 10 portguard errordisable"
+      },
+      {
+        "cell": "A63",
+        "command": "counter credit-loss-reco poll-interval 1 delta rising-threshold 1 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A64",
+        "command": "counter tx-credit-not-available poll-interval 1 delta rising-threshold 10 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A65",
+        "command": "no monitor counter rx-datarate"
+      },
+      {
+        "cell": "A66",
+        "command": "no monitor counter tx-datarate"
+      },
+      {
+        "cell": "A67",
+        "command": "no monitor counter tx-slowport-oper-delay"
+      },
+      {
+        "cell": "A68",
+        "command": "no monitor counter txwait"
+      },
+      {
+        "cell": "A69",
+        "command": "port-monitor activate Monitor_TRUNK_PORT"
+      },
+      {
+        "cell": "A71",
+        "command": "port-monitor name Monitor_ACCESS_PORT"
+      },
+      {
+        "cell": "A72",
+        "command": "logical-type edge"
+      },
+      {
+        "cell": "A73",
+        "command": "counter link-loss poll-interval 60 delta rising-threshold 5 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A74",
+        "command": "counter sync-loss poll-interval 60 delta rising-threshold 20 event 4 falling-threshold 0 event 4 warning-threshold 5 portguard errordisable"
+      },
+      {
+        "cell": "A75",
+        "command": "no monitor counter signal-loss"
+      },
+      {
+        "cell": "A76",
+        "command": "counter invalid-words poll-interval 60 delta rising-threshold 20 event 4 falling-threshold 0 event 4 warning-threshold 10 portguard errordisable"
+      },
+      {
+        "cell": "A77",
+        "command": "counter invalid-crc poll-interval 60 delta rising-threshold 10 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A78",
+        "command": "no monitor counter state-change"
+      },
+      {
+        "cell": "A79",
+        "command": "no monitor counter tx-discards"
+      },
+      {
+        "cell": "A80",
+        "command": "counter lr-rx poll-interval 60 delta rising-threshold 5 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A81",
+        "command": "counter lr-tx poll-interval 60 delta rising-threshold 5 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A82",
+        "command": "counter timeout-discards poll-interval 60 delta rising-threshold 60 event 4 falling-threshold 0 event 4 warning-threshold 10 portguard errordisable"
+      },
+      {
+        "cell": "A83",
+        "command": "counter credit-loss-reco poll-interval 1 delta rising-threshold 1 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A84",
+        "command": "counter tx-credit-not-available poll-interval 1 delta rising-threshold 10 event 4 falling-threshold 0 event 4"
+      },
+      {
+        "cell": "A85",
+        "command": "no monitor counter rx-datarate"
+      },
+      {
+        "cell": "A86",
+        "command": "no monitor counter tx-datarate"
+      },
+      {
+        "cell": "A87",
+        "command": "no monitor counter tx-slowport-oper-delay"
+      },
+      {
+        "cell": "A88",
+        "command": "no monitor counter txwait"
+      },
+      {
+        "cell": "A89",
+        "command": "port-monitor activate Monitor_ACCESS_PORT"
+      },
+      {
+        "cell": "A92",
+        "command": "vsan database"
+      },
+      {
+        "cell": "A93",
+        "command": "vsan 1 name \"VSAN_For_Not_Used_Interfaces\""
+      },
+      {
+        "cell": "A94",
+        "command": "vsan 110 name \"4F_LAB\""
+      },
+      {
+        "cell": "A95",
+        "command": "vsan 130 name \"TEST\""
+      },
+      {
+        "cell": "A96",
+        "command": "vsan 110 interface fc1/1-44,fc1/49-92"
+      },
+      {
+        "cell": "A99",
+        "command": "fcdomain priority 100 vsan 110"
+      },
+      {
+        "cell": "A100",
+        "command": "fcdomain domain 42 static vsan 110"
+      },
+      {
+        "cell": "A101",
+        "command": "fcdomain priority 100 vsan 130"
+      },
+      {
+        "cell": "A102",
+        "command": "fcdomain domain 42 static vsan 130"
+      },
+      {
+        "cell": "A103",
+        "command": "zone mode enhanced vsan 110"
+      },
+      {
+        "cell": "A104",
+        "command": "zone mode enhanced vsan 130"
+      },
+      {
+        "cell": "A105",
+        "command": "zoneset overwrite-control vsan 110"
+      },
+      {
+        "cell": "A106",
+        "command": "zoneset overwrite-control vsan 130"
+      },
+      {
+        "cell": "A107",
+        "command": "fcdomain restart vsan 110"
+      },
+      {
+        "cell": "A108",
+        "command": "fcdomain restart vsan 130"
+      },
+      {
+        "cell": "A111",
+        "command": "interface fc1/45"
+      },
+      {
+        "cell": "A112",
+        "command": "switchport description xxxx"
+      },
+      {
+        "cell": "A113",
+        "command": "no shutdown"
+      },
+      {
+        "cell": "A116",
+        "command": "interface port-channel 10"
+      },
+      {
+        "cell": "A117",
+        "command": "channel mode active"
+      },
+      {
+        "cell": "A118",
+        "command": "switchport mode E"
+      },
+      {
+        "cell": "A119",
+        "command": "switchport trunk mode on"
+      },
+      {
+        "cell": "A120",
+        "command": "switchport trunk allowed vsan 110-130"
+      },
+      {
+        "cell": "A121",
+        "command": "switchport trunk allowed vsan add 140"
+      },
+      {
+        "cell": "A122",
+        "command": "switchport description To-switchname"
+      },
+      {
+        "cell": "A123",
+        "command": "switchport speed 16000"
+      },
+      {
+        "cell": "A124",
+        "command": "switchport rate-mode dedicated"
+      },
+      {
+        "cell": "A126",
+        "command": "interface fc1/45"
+      },
+      {
+        "cell": "A127",
+        "command": "channel-group 10 force"
+      },
+      {
+        "cell": "A128",
+        "command": "no shutdown"
+      },
+      {
+        "cell": "A130",
+        "command": "interface fc1/45   ;  switchport description To_LAB-9710-CORE-A_fc1/45"
+      },
+      {
+        "cell": "A131",
+        "command": "interface fc1/46   ;  switchport description To_LAB-9710-CORE-A_fc1/46"
+      },
+      {
+        "cell": "A135",
+        "command": "config t"
+      },
+      {
+        "cell": "A136",
+        "command": "logging timestamp milliseconds"
+      },
+      {
+        "cell": "A137",
+        "command": "logging monitor"
+      },
+      {
+        "cell": "A138",
+        "command": "no logging console"
+      },
+      {
+        "cell": "A140",
+        "command": "logging server 192.0.2.17"
+      },
+      {
+        "cell": "A141",
+        "command": "logging server 192.0.2.70"
+      },
+      {
+        "cell": "A142",
+        "command": "logging server 192.0.2.13 port 3502"
+      },
+      {
+        "cell": "A145",
+        "command": "tacacs-server key 7 \"lab-example-key\""
+      },
+      {
+        "cell": "A146",
+        "command": "tacacs-server host 192.0.2.38"
+      },
+      {
+        "cell": "A147",
+        "command": "aaa group server tacacs+ LabTacacs"
+      },
+      {
+        "cell": "A148",
+        "command": "server 192.0.2.38"
+      },
+      {
+        "cell": "A149",
+        "command": "aaa group server radius radius"
+      },
+      {
+        "cell": "A150",
+        "command": "exit"
+      },
+      {
+        "cell": "A152",
+        "command": "aaa authentication login default group LabTacacs local"
+      },
+      {
+        "cell": "A153",
+        "command": "aaa authorization config-commands default group LabTacacs local"
+      },
+      {
+        "cell": "A154",
+        "command": "aaa authorization commands default group LabTacacs local"
+      },
+      {
+        "cell": "A155",
+        "command": "aaa accounting default group LabTacacs"
+      },
+      {
+        "cell": "A156",
+        "command": "aaa authentication login console local"
+      },
+      {
+        "cell": "A159",
+        "command": "snmp-server community lab-example group network-operator"
+      },
+      {
+        "cell": "A162",
+        "command": "logging level eem_policy_dir 4"
+      },
+      {
+        "cell": "A163",
+        "command": "event manager applet LAB_ALERT"
+      },
+      {
+        "cell": "A164",
+        "command": "action 1.0 syslog priority warnings msg \"This is an alert test for LAB_ALERT \""
+      }
+    ]
+  },
+  {
+    "sheet": "利旧设备再上线",
+    "model": "9396",
+    "commands": [
+      {
+        "cell": "B2",
+        "command": "config t"
+      },
+      {
+        "cell": "B3",
+        "command": "write erase"
+      },
+      {
+        "cell": "B4",
+        "command": "reload"
+      },
+      {
+        "cell": "B5",
+        "command": "show run"
+      },
+      {
+        "cell": "B6",
+        "command": "copy run start"
+      },
+      {
+        "cell": "B8",
+        "command": "show version"
+      },
+      {
+        "cell": "B8",
+        "command": "show module"
+      },
+      {
+        "cell": "B9",
+        "command": "show license  usage"
+      },
+      {
+        "cell": "B10",
+        "command": "show  interface brief"
+      },
+      {
+        "cell": "B11",
+        "command": "show interface transceiver details | i ^fc|pid"
+      }
+    ]
+  }
+]

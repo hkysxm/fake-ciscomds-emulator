@@ -1,6 +1,151 @@
+import { BASELINE_CONFIG, BASELINE_SHOW, BASELINE_MODES } from "./baseline";
 import type { Session } from "./model";
 import { context } from "./model";
+const portChecks = [
+  "show interface counters errors",
+  "show interface counters errors non-zero",
+  "show interface counters rates",
+  "show interface counters slowport",
+  "show interface counters detailed",
+  "show interface bbcredit",
+  "show interface fc1/1-2 brief",
+  "show interface fc1/1 counters errors",
+  "show interface fc1/1 counters rates",
+  "show interface fc1/1 bbcredit",
+  "show interface fc1/1 capabilities",
+  "show interface fc1/1 switchport",
+  "show interface fc1/1 description",
+  "show port-channel usage",
+];
+const fabricChecks = [
+  "show wwn switch",
+  "show vsan brief",
+  "show vsan 10 membership",
+  "show vsan membership interface fc1/1",
+  "show flogi database interface fc1/1",
+  "show flogi database detail",
+  "show flogi database summary",
+  "show flogi database vsan 10",
+  "show fcns database summary",
+  "show fcns database detail vsan 10",
+  "show fcns database pwwn 21:00:00:24:ff:01:00:01",
+  "show fcns database interface fc1/1",
+  "show fcdomain address-allocation vsan 10",
+  "show fspf interface vsan 10",
+  "show topology vsan 10",
+  "show fcroute vsan 10",
+  "show device-alias name ESXI01_HBA_A",
+  "show device-alias pwwn 21:00:00:24:ff:01:00:01",
+];
+const zoneChecks = [
+  "show fcalias member pwwn 50:00:09:73:00:01:00:01",
+  "show zone member pwwn 21:00:00:24:ff:01:00:01",
+  "show zone member device-alias ESXI01_HBA_A vsan 10",
+  "show zone active member interface fc1/1 vsan 10",
+  "show zone pending vsan 10",
+  "show zone pending-diff vsan 10",
+  "show zoneset pending vsan 10",
+  "show zoneset analysis active vsan 10",
+  "show zoneset analysis name PROD_FABRIC vsan 10",
+  "show running-config zone vsan 10",
+  "show running-config zoneset vsan 10",
+];
+const zoneEdits = [
+  "zone commit vsan <id>",
+  "no zone commit vsan <id>",
+  "zone abort vsan <id>",
+  "zone mode basic vsan <id>",
+  "no zoneset overwrite-control vsan <id>",
+  "zone rename <source> <destination> vsan <id>",
+  "zoneset rename <source> <destination> vsan <id>",
+  "fcalias rename <source> <destination> vsan <id>",
+  "fcalias clone <source> <destination> vsan <id>",
+  "zone default-zone deny vsan <id>",
+  "device-alias abort",
+];
+const maintenanceChecks = [
+  "show module 1",
+  "show system redundancy status",
+  "show system reset-reason",
+  "show terminal",
+  "show cli history",
+  "show logging server",
+  "show logging level",
+  "show hosts",
+  "show ip name-server",
+  "show ip arp",
+  "show ip route vrf management",
+  "show ip interface brief vrf management",
+  "show ip interface mgmt0",
+  "show ntp servers",
+  "show aaa groups",
+  "show aaa authentication",
+  "show aaa accounting",
+  "show aaa authorization",
+  "show radius-server",
+  "show snmp host",
+  "show running-config ntp",
+  "show running-config logging",
+  "show running-config interface fc1/1-2",
+  "show startup-config interface fc1/1",
+  "show running-config diff",
+  "show checkpoint summary",
+  "show diff rollback-patch startup-config running-config",
+];
+const maintenanceEdits = [
+  "ip name-server <address>",
+  "no ip name-server <address>",
+  "ip domain-name <domain>",
+  "no ip domain-name",
+  "no ip default-gateway",
+  "no snmp-server contact",
+  "no snmp-server location",
+  "snmp-server host <address> traps version 2c <community>",
+  "no snmp-server host <address>",
+  "radius-server host <address>",
+  "no radius-server host <address>",
+  "no interface port-channel <id>",
+  "no ntp server <address>",
+];
+const fileCommands = [
+  "dir bootflash:",
+  "copy running-config bootflash:<file>",
+  "copy startup-config bootflash:<file>",
+  "show file bootflash:<file>",
+  "copy bootflash:<file> startup-config",
+  "delete bootflash:<file>",
+  "checkpoint <name>",
+  "show checkpoint <name>",
+  "no checkpoint <name>",
+  "show diff rollback-patch checkpoint <name> running-config",
+  "rollback running-config checkpoint <name>",
+  "rollback running-config startup-config",
+  "rollback running-config file bootflash:<file>",
+];
+const operations = [
+  "terminal monitor",
+  "terminal no monitor",
+  "clear cli history",
+  "copy active-zoneset full-zoneset vsan <id>",
+  "clear zone lock vsan <id>",
+  "fcping device-alias STORAGE01_CTL_A vsan 10",
+  "fctrace device-alias STORAGE01_CTL_A vsan 10",
+  "fctrace pwwn <wwn> vsan <id>",
+  "fctrace fcid <fcid> vsan <id>",
+  "show fcns database fcid <fcid>",
+  "show zone member fcalias <name> vsan <id>",
+  "show port-channel database interface port-channel <id>",
+  "show interface port-channel <id>",
+  "show interface brief | head 10",
+  "show logging logfile | last 10",
+  "show running-config | section ^interface fc1/1$",
+];
 export const SHOW_COMMANDS = [
+  ...portChecks,
+  ...fabricChecks,
+  ...zoneChecks,
+  ...maintenanceChecks,
+  ...BASELINE_SHOW,
   "show version",
   "show switchname",
   "show module",
@@ -67,6 +212,9 @@ export const SHOW_COMMANDS = [
   "show lab",
 ];
 export const CONFIG_COMMANDS = [
+  ...BASELINE_CONFIG,
+  ...zoneEdits,
+  ...maintenanceEdits,
   "configure terminal",
   "interface fc1/1",
   "interface fc1/1-4",
@@ -92,6 +240,10 @@ export const CONFIG_COMMANDS = [
   "no feature npiv",
   "fcdomain domain <id> static vsan <id>",
   "fcdomain priority <priority> vsan <id>",
+  "fcdomain domain <id> preferred vsan <id>",
+  "no fcdomain domain vsan <id>",
+  "no fcdomain priority vsan <id>",
+  "fcdomain restart vsan <id>",
   "ntp server <address>",
   "ip default-gateway <address>",
   "snmp-server location <text>",
@@ -102,7 +254,17 @@ export const CONFIG_COMMANDS = [
   "write memory",
 ];
 const modeCommands: Record<string, string[]> = {
+  ...BASELINE_MODES,
   interface: [
+    "switchport description <text>",
+    "switchport rate-mode dedicated",
+    "no switchport rate-mode dedicated",
+    "switchport speed 8000",
+    "switchport speed 16000",
+    "switchport speed auto",
+    "switchport trunk mode off",
+    "switchport trunk allowed vsan all",
+    "switchport trunk allowed vsan none",
     "switchport vsan <id>",
     "switchport fcrxbbcredit <1-500>",
     "no switchport fcrxbbcredit",
@@ -132,9 +294,18 @@ const modeCommands: Record<string, string[]> = {
     "no shutdown",
     "no description",
     "no channel-group <id>",
-    "ip address <address/prefix>",
+
     "exit",
     "end",
+  ],
+  mgmt0: [
+    "ip address <address/prefix>",
+    "ip address <address> <netmask>",
+    "no ip address",
+    "description <text>",
+    "no description",
+    "shutdown",
+    "no shutdown",
   ],
   vsan: [
     "vsan <id>",
@@ -142,6 +313,7 @@ const modeCommands: Record<string, string[]> = {
     "vsan <id> interface fc1/1",
     "vsan <id> suspend",
     "no vsan <id>",
+    "no vsan <id> name",
     "no vsan <id> suspend",
     "exit",
     "end",
@@ -151,6 +323,11 @@ const modeCommands: Record<string, string[]> = {
     "member fcalias <name>",
     "member device-alias <name>",
     "member fcid <fcid>",
+    "member interface fc1/1",
+    "no member device-alias <name>",
+    "no member fcalias <name>",
+    "no member fcid <fcid>",
+    "no member interface fc1/1",
     "no member pwwn <wwn>",
     "exit",
     "end",
@@ -164,7 +341,32 @@ const modeCommands: Record<string, string[]> = {
     "end",
   ],
 };
+modeCommands["port-channel"] = [
+  "channel mode active",
+  "channel mode on",
+  ...modeCommands.interface.filter(
+    (v) => !v.includes("channel-group") && !v.startsWith("lab "),
+  ),
+];
 export const commandGroups = [
+  { name: "端口误码与性能", commands: portChecks },
+  { name: "设备登录与路径", commands: fabricChecks },
+  { name: "Zoning 变更与核对", commands: [...zoneChecks, ...zoneEdits] },
+  { name: "配置备份与回滚", commands: fileCommands },
+  {
+    name: "日常管理",
+    commands: [...maintenanceChecks, ...maintenanceEdits, ...operations],
+  },
+  {
+    name: "2026 配置基线",
+    commands: [
+      ...BASELINE_CONFIG,
+      ...BASELINE_SHOW,
+      "write erase",
+      "event manager run <name>",
+      "install all kickstart <image.bin> system <image.bin>",
+    ],
+  },
   {
     name: "设备与接口",
     commands: [
@@ -213,14 +415,19 @@ export const commandGroups = [
   },
 ];
 export function suggestions(session: Session): string[] {
-  const mode = context(session).mode;
+  const { mode, key } = context(session);
   if (mode === "exec")
     return [
       ...SHOW_COMMANDS,
+      ...operations,
+      ...fileCommands,
       ...SAN_COMMANDS,
       "configure terminal",
       "copy running-config startup-config",
       "write memory",
+      "write erase",
+      "install all kickstart <image.bin> system <image.bin>",
+      "event manager run <name>",
       "clear counters interface fc1/1",
       "clear interface fc1/1 counters",
       "terminal length 0",
@@ -237,13 +444,45 @@ export function suggestions(session: Session): string[] {
       "help",
     ];
   return [
-    ...(modeCommands[mode] ?? CONFIG_COMMANDS),
+    ...(modeCommands[
+      key === "mgmt0" && mode === "interface" ? "mgmt0" : mode
+    ] ?? CONFIG_COMMANDS),
+    "exit",
+    "end",
+    ...operations,
+    ...fileCommands,
     ...SHOW_COMMANDS,
     ...SAN_COMMANDS,
   ];
 }
 const dictionary: Record<string, string[]> = {
   root: [
+    "dir",
+    "checkpoint",
+    "rollback",
+    "delete",
+    "radius-server",
+    "channel",
+    "password",
+    "username",
+    "hardware",
+    "power",
+    "system",
+    "clock",
+    "line",
+    "exec-timeout",
+    "session-limit",
+    "port-monitor",
+    "logical-type",
+    "counter",
+    "monitor",
+    "logging",
+    "tacacs-server",
+    "aaa",
+    "server",
+    "event",
+    "action",
+    "install",
     "show",
     "configure",
     "interface",
@@ -269,6 +508,7 @@ const dictionary: Record<string, string[]> = {
     "terminal",
     "ping",
     "fcping",
+    "fctrace",
     "traceroute",
     "reload",
     "help",
@@ -282,6 +522,22 @@ const dictionary: Record<string, string[]> = {
     "lab",
   ],
   show: [
+    "checkpoint",
+    "diff",
+    "file",
+    "terminal",
+    "cli",
+    "history",
+    "hosts",
+    "wwn",
+    "aaa",
+    "radius-server",
+    "tacacs-server",
+    "port-monitor",
+    "line",
+    "event",
+    "boot",
+    "install",
     "san",
     "version",
     "switchname",
@@ -320,6 +576,14 @@ const dictionary: Record<string, string[]> = {
     "lab",
   ],
   no: [
+    "interface",
+    "ip",
+    "terminal",
+    "checkpoint",
+    "logging",
+    "snmp-server",
+    "port-monitor",
+    "aaa",
     "snmp",
     "beacon",
     "switchport",
@@ -335,19 +599,39 @@ const dictionary: Record<string, string[]> = {
     "device-alias",
     "ntp",
   ],
-  zone: ["name", "default-zone", "clone"],
-  zoneset: ["name", "activate", "distribute", "clone"],
-  fcalias: ["name"],
+  zone: ["name", "default-zone", "clone", "rename", "mode", "commit", "abort"],
+  zoneset: [
+    "name",
+    "activate",
+    "distribute",
+    "clone",
+    "rename",
+    "overwrite-control",
+  ],
+  fcalias: ["name", "clone", "rename"],
   member: ["pwwn", "fcid", "fcalias", "device-alias", "interface"],
   "no member": ["pwwn", "fcid", "fcalias", "device-alias", "interface"],
   configure: ["terminal"],
-  switchport: ["mode", "speed", "trunk", "vsan", "fcrxbbcredit"],
+  switchport: [
+    "mode",
+    "speed",
+    "trunk",
+    "vsan",
+    "fcrxbbcredit",
+    "description",
+    "rate-mode",
+  ],
   snmp: ["trap"],
   "snmp trap": ["link-status"],
   default: ["interface"],
   "switchport trunk": ["mode", "allowed"],
   "switchport trunk allowed": ["vsan"],
   "show interface": [
+    "transceiver",
+    "switchport",
+    "bbcredit",
+    "capabilities",
+    "port-channel",
     "brief",
     "status",
     "description",
@@ -355,37 +639,111 @@ const dictionary: Record<string, string[]> = {
     "trunk",
     "mgmt0",
   ],
-  "show zone": ["active", "status", "member", "name"],
-  "show zoneset": ["active", "name"],
-  "show device-alias": ["database", "pending", "status"],
+  "show interface counters": ["detailed", "rates", "errors", "slowport"],
+  "show interface transceiver": ["details"],
+  "show zone": [
+    "active",
+    "status",
+    "member",
+    "name",
+    "pending",
+    "pending-diff",
+  ],
+  "show zone member": ["pwwn", "fcid", "fcalias", "device-alias", "interface"],
+  "show port-channel": ["summary", "usage", "database"],
+  "show vsan": ["membership", "brief"],
+  "show flogi database": [
+    "interface",
+    "detail",
+    "summary",
+    "count",
+    "pwwn",
+    "fcid",
+    "vsan",
+  ],
+  "show fcns database": [
+    "interface",
+    "detail",
+    "summary",
+    "count",
+    "pwwn",
+    "fcid",
+    "vsan",
+  ],
+  "show running-config": [
+    "interface",
+    "zone",
+    "zoneset",
+    "vsan",
+    "device-alias",
+    "fcalias",
+    "diff",
+    "ntp",
+    "logging",
+    "system",
+    "port-monitor",
+    "ip",
+    "feature",
+    "fcdomain",
+  ],
+  "show startup-config": [
+    "interface",
+    "zone",
+    "zoneset",
+    "vsan",
+    "device-alias",
+    "fcalias",
+  ],
+  "show fspf": ["database", "interface", "vsan"],
+  "show zoneset": ["active", "name", "analysis", "pending"],
+  "show device-alias": ["database", "pending", "status", "name", "pwwn"],
   "show flogi": ["database"],
   "show fcns": ["database"],
-  "show fcdomain": ["domain-list"],
-  "show logging": ["logfile", "last"],
+  "show fcdomain": ["domain-list", "address-allocation"],
+  "show logging": ["logfile", "last", "server", "level"],
+  "show system redundancy": ["status"],
   "show environment": ["temperature", "power", "fan"],
   "show processes": ["cpu", "memory"],
-  "show system": ["resources", "uptime"],
-  "show ntp": ["peers", "peer-status"],
-  "show ip": ["interface", "route"],
-  copy: ["running-config"],
+  "show system": [
+    "resources",
+    "uptime",
+    "redundancy",
+    "reset-reason",
+    "default",
+    "timeout",
+  ],
+  "show ntp": ["peers", "peer-status", "servers", "status"],
+  "show ip": ["interface", "route", "arp", "name-server"],
+  copy: ["running-config", "startup-config", "active-zoneset"],
   "copy running-config": ["startup-config"],
-  write: ["memory"],
+  write: ["memory", "erase"],
 };
 export function expandCommand(input: string): {
   command: string;
   error?: string;
 } {
-  const words = input.trim().split(/\s+/);
+  const words = input.trim().match(/"[^"]*"|\S+/g) ?? [];
   if (words[0]?.toLowerCase() === "sh") words[0] = "show";
   const expanded: string[] = [];
   for (const word of words) {
     const prefix = expanded.join(" ");
     const options =
       dictionary[prefix || "root"] ??
+      (/^copy bootflash:/.test(prefix) ? ["startup-config"] : undefined) ??
       (/^show interface fc\d+\/\d+$/i.test(prefix)
-        ? ["counters", "transceiver", "brief"]
+        ? [
+            "counters",
+            "transceiver",
+            "brief",
+            "trunk",
+            "description",
+            "bbcredit",
+            "switchport",
+            "capabilities",
+            "status",
+          ]
         : /^show interface fc\d+\/\d+ counters$/i.test(prefix)
-          ? ["detailed"]
+          ? ["detailed", "rates", "errors", "slowport"]
           : /^show interface fc\d+\/\d+ transceiver$/i.test(prefix)
             ? ["details"]
             : undefined);
@@ -400,14 +758,31 @@ export function expandCommand(input: string): {
   }
   return { command: expanded.join(" ") };
 }
+export function matchesFor(expanded: string, session: Session) {
+  const port = expanded.match(/^show interface (fc\d+\/\d+)(?: |$)/i)?.[1];
+  const candidates = suggestions(session);
+  if (port) {
+    for (const cmd of [
+      ...candidates,
+      "show interface fc1/1 brief",
+      "show interface fc1/1 trunk",
+      "show interface fc1/1 counters slowport",
+      "show interface fc1/1 counters errors non-zero",
+    ])
+      if (/^show interface fc1\/1(?: |$)/.test(cmd))
+        candidates.push(cmd.replace("fc1/1", port));
+  }
+  return [...new Set(candidates)].filter((c) =>
+    c.toLowerCase().startsWith(expanded.toLowerCase()),
+  );
+}
+
 export function complete(
   input: string,
   session: Session,
 ): { value: string; options: string[] } {
   const expanded = expandCommand(input).command;
-  const matches = suggestions(session).filter((c) =>
-    c.toLowerCase().startsWith(expanded.toLowerCase()),
-  );
+  const matches = matchesFor(expanded, session);
   if (matches.length === 1 && !matches[0].includes("<"))
     return { value: matches[0], options: [] };
   if (!matches.length) return { value: input, options: [] };
@@ -417,12 +792,19 @@ export function complete(
   }
   return {
     value:
-      common.length > expanded.length && !common.includes("<") ? common : input,
+      common.length >= expanded.length && !common.includes("<")
+        ? common
+        : input,
     options: matches,
   };
 }
 
 export const PORT_COMMANDS = modeCommands.interface;
+export const REFERENCE_COMMANDS = [
+  ...fileCommands,
+  ...operations,
+  ...Object.values(modeCommands).flat(),
+];
 
 export const SAN_COMMANDS = [
   "lab san host add <name> <pwwn,pwwn>",

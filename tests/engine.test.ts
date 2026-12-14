@@ -39,7 +39,7 @@ function lab(model: Model = "9710") {
 describe.each<Model>(["9710", "9396"])("MDS %s", (model) => {
   it("creates the correct port map and working seed fabric", () => {
     const l = lab(model);
-    expect(Object.keys(l.state.ports)).toHaveLength(96);
+    expect(Object.keys(l.state.ports)).toHaveLength(model === "9710" ? 192 : 96);
     expect(l.state.ports[model === "9710" ? "fc2/48" : "fc1/96"]).toBeDefined();
     expect(l.run("show version").output).toContain(`MDS ${model}`);
     expect(l.run("show flogi database").output).toContain(
